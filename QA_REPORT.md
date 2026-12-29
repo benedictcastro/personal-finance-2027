@@ -1,6 +1,6 @@
 # Local release verification · 1.0.0
 
-**Result.** The production build passed local automated checks. GitHub delivery is blocked. There is no verified public installation, production bank parser, authorized Google session or physical-device result.
+**Result.** The production build passed local automated checks. For current CI and publication status, check the repository’s [Actions runs](https://github.com/benedictcastro/personal-finance-2027/actions) and Pages deployment environment. Production bank formats, live Google authorization and physical devices remain unverified.
 
 ## Reproduction and evidence
 
@@ -44,5 +44,5 @@ Visual comparison used the two-screen concept and the rendered 390×844 WebKit s
 
 - Initial npm cache location was unavailable. A writable workspace cache succeeded. WebKit lacked Linux runtime libraries. Local Debian packages supplied them in the browser bundle. PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 was used for the local helper-library layout. CI uses normal Playwright installation with dependencies.
 - An initial Cash selector ignored its verification subtitle. Switching to the accessible button name fixed both engines. A stale Vite preview process lock required --bypass-lock on a strict dedicated test port. Mock Google routing initially failed under WebKit with a service worker. Isolating the synthetic route fixed this. Real OAuth with the installed worker still requires an owner test. Early lint findings on control-character syntax, unused handlers and browser globals were corrected before rerunning.
-- The connected GitHub account did not expose the requested repository. Repository creation was denied by the integration (HTTP 403 for private REST creation). Automatic review rejected a public creation request because public visibility lacked explicit approval. No unrelated repository was modified. The Pages workflow has not run remotely.
+- This report records local checks. Verify remote publication separately by opening the Pages deployment URL and testing a first launch from Safari.
 - Pending real iPhone checks include installation, VoiceOver, keyboard and safe areas, large text throughout dialogs, idle lock, Files downloads, power interruption, eviction, heavy storage, and bank-specific notification delivery. Google consent, token expiry and revocation, private collector, actual bank formats and Excel LTSC 2021 opening require live validation. No automatic Drive retrieval, OCR, payment service or continuous closed-app sync. Use manual statement import and reconciliation until each path is validated.

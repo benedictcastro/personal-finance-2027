@@ -32,12 +32,15 @@ jobs:
           path: |
             Personal_Finance_2027_v1.0.zip
             Personal_Finance_2027_v1.0.zip.sha256
+      - name: Explain first-time Pages configuration
+        if: github.ref == 'refs/heads/main' && github.event.repository.has_pages != true && github.event_name == 'push'
+        run: echo 'For the first deployment, select GitHub Actions under Settings → Pages, then run this workflow from the Actions tab.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event.repository.private == false
         with:
           path: dist
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event.repository.private == false && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false && github.event_name != 'pull_request' && (github.event.repository.has_pages == true || github.event_name == 'workflow_dispatch')
     needs: verify
     runs-on: ubuntu-latest
     permissions:

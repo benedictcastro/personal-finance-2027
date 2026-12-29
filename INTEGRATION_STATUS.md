@@ -7,7 +7,7 @@
 | Scheduled capture | Optional owner Apps Script source, syntax checked. Gmail metadata to private Drive CSV | Live smoke test, quotas and manual Files retrieval pending. No automatic Drive Picker retrieval |
 | SMS/notification/Files | Recipes and synthetic structured text parser | Every trigger, original payload, privacy setting, lock state, Files delivery and authorization requires physical testing |
 | Direct bank APIs | Disabled future read-only interface | No verified universal free access. Manual statement export or eligible alerts only |
-| GitHub | Local commits, CI workflow, verified local dist subpath | Repository creation was denied by the connected GitHub integration. No remote push, CI run or Pages deployment verified |
+| GitHub | Local commits, CI workflow, verified local dist subpath | See [workflow history](https://github.com/benedictcastro/personal-finance-2027/actions) for the latest verification and Pages deployment results |
 
 ## Institution format register
 

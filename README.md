@@ -6,6 +6,10 @@ iPhone-first, single-user PHP ledger in Asia/Manila. Offline after installation.
 
 [User guide](USER_GUIDE.md) · [Connection status](INTEGRATION_STATUS.md) · [Shortcuts](SHORTCUTS.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Test results](QA_REPORT.md) · [Implementation](IMPLEMENTATION_PLAN.md)
 
+## Updating this installation
+
+The original site publishes from the root of the dedicated gh-pages branch. Push source changes to main. After verification, the workflow updates the generated files on gh-pages, requests a Pages rebuild and checks the published revision in version.txt. Keep unrelated files out of the generated assets folder. GitHub enforces its environment rules on the Pages branch. No personal token is needed. For repositories configured for custom Actions deployment instead, the workflow uses the official Pages artifact and deployment actions.
+
 ## Browser-only deployment
 
 The original deployment is already online. If you use the published app, skip to Install and first use. These instructions are for hosting a separate copy. A downloaded ZIP must be extracted first. GitHub will store a ZIP unchanged if you upload the archive itself.

@@ -1,0 +1,9 @@
+{
+  "oauthWebClient": "REPLACE.apps.googleusercontent.com",
+  "javascriptOrigin": "https://YOUR-ACCOUNT.github.io",
+  "appPath": "/personal-finance-2027/",
+  "approvedSender": "alerts@example.org",
+  "optionalLabel": "Finance",
+  "wallet": "METROBANK",
+  "collectorEnabled": false
+}

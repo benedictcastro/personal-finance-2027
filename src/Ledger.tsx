@@ -63,7 +63,7 @@ export function LedgerPanel({p}:{p:Panel}){
  x.wallets.find(y=>y.id===w.id)!.archived=!w.archived
  })}>{w.archived?'Unarchive':'Archive wallet'}</button></>
  }
- if(p.name==='Reconcile')return <form onSubmit={e=>{e.preventDefault();const f=form(e.currentTarget);void change('Reconciliation '+p.wallet,x=>newStatement(x,p.wallet!,f('start'),f('end'),cents(f('amount'),true)))}}>
+ if(p.name==='Reconcile')return <form onSubmit={e=>{e.preventDefault();const f=form(e.currentTarget);void change('Reconciliation '+p.wallet,x=>{check(f('end')<=today,'Use a completed period.');newStatement(x,p.wallet!,f('start'),f('end'),cents(f('amount'),true))})}}>
  <p>Compare with the recorded closing balance. A match locks all earlier postings in this wallet. Differences stay in review.</p>
  <Field name="start" type="date" label="From" value={today} required/><Field name="end" type="date" label="Through" value={today} required/><Field name="amount" type="money" label="Actual balance (PHP)" required/><button className="primary">Compare & record</button></form>
  return <Editor page={p} old={t}/>
@@ -85,6 +85,7 @@ function Editor({page,old}:{page:Panel,old?:Entry}){
  const bill=d.bills.find(x=>x.id===(page.bill||old?.bill))
  const rule=s&&classify(d,s)
  const [kind,setKind]=useState<Kind>(old?.kind||(page.name==='Opening'?'Opening':bill?.accrual?'Bill clearance':rule?.kind||(s?.direction==='IN'?'Income':'Expense')))
+ const [chosen,choose]=useState(old?.wallet||page.wallet||s?.wallet||'')
  const [receipt,attach]=useState(old?.receipt)
  const [reading,setReading]=useState(false)
  const amount=old?.amount??s?.amount??(bill?bill.amount-paid(d,bill.id):undefined)
@@ -99,23 +100,24 @@ function Editor({page,old}:{page:Panel,old?:Entry}){
  const split=f('split')?{category:f('second'),amount:cents(f('split'))}:undefined
  const sources=x.sources.filter(y=>(old&&y.tx===old.id)||y.id===s?.id)
  if(old)reverse(x,old.id)
+ if(kind==='Bill clearance')check(f('bill'),'Select an accrued bill.')
  const merchant=f('merchant')
  const matches=d.rules.filter(r=>merchant.toLowerCase().includes(r.pattern.toLowerCase())&&r.kind===kind&&(!r.wallet||r.wallet===f('wallet')))
  const category=opening?'Opening':f('category')||(matches.length===1?matches[0].category:'Other')
  const id=post(x,{kind,date,posting,amount:n,wallet:f('wallet'),category,merchant,reference:f('reference'),notes:f('notes'),receipt,split,to:kind==='Transfer'?f('to'):undefined,bill:f('bill')||undefined,batch:old?.batch||s?.batch})
  for(const item of sources)link(item,id,'Confirmed by owner')
- if(f('fee'))post(x,{kind:'Expense',date,posting,amount:cents(f('fee')),wallet:f('wallet'),category:kind==='Principal repayment'?'Interest':'Bank charges',reference:'',merchant,notes:'Linked to '+id})
+ if(f('fee'))post(x,{kind:'Expense',date,posting,amount:cents(f('fee')),wallet:f('wallet'),category:kind==='Principal repayment'?'Interest':'Bank charges',reference:'',merchant,notes:'Linked to '+id,batch:s?.batch||old?.batch})
  })
  }
  if(hidden)return <Empty>Show amounts on Home before entering or editing values.</Empty>
  return <form onSubmit={submit}>
  {!opening&&<><div className="chips">{kinds.slice(0,3).map(k=><button key={k} type="button" aria-pressed={kind===k} onClick={()=>setKind(k)}>{k}</button>)}</div>
- <Select key={kind} label="Entry type" name="kind" items={kinds.filter(k=>!['Accrual','Opening'].includes(k))} value={kind} onChange={v=>setKind(v as Kind)}/></>}
+ <details open={!['Income','Expense','Transfer'].includes(kind)}><summary>More types</summary><Select key={kind} label="Entry type"  name="kind" items={kinds.filter(k=>!['Accrual','Opening'].includes(k))} value={kind} onChange={v=>setKind(v as Kind)}/></details></>}
  <Field name="amount" label="Amount (PHP)" type="money" value={amount!==undefined?decimal(amount):''} placeholder="0.00" required/>
- <Choose key={kind} value={old?.wallet||page.wallet||s?.wallet||(kind==='Income'?'METROBANK':'CASH')}/>
+ <Choose key={kind} onChange={choose} value={chosen||(kind==='Income'?'METROBANK':'CASH')}/>
  {kind==='Transfer'?<Choose name="to" label="To wallet" value={old?.to||'GCASH'}/>:!opening&&<><label>Category<input list="categories" name="category" placeholder="Auto or Other" defaultValue={old?.category||rule?.category||bill?.category}/></label><datalist id="categories">{categories.map(c=><option key={c}>{c}</option>)}</datalist></>}
  {opening&&<p>Start-of-day amount. Import only transactions after this opening snapshot.</p>}
- {(opening||s)&&<Field name="date" type="date" label="Date" value={old?.date||s?.date||(opening?'2027-01-01':today)} required/>}
+ {(opening||s)&&<Field name="date" type="date" label="Date" value={old?.date||s?.date||(opening&&today>='2027-01-01'?'2027-01-01':today)} required/>}
  {s&&<p>Verify amount, direction, wallet and event date against the original. This creates a separate posting.</p>}
  {!opening&&<details open={!!old||!!s||!!bill}><summary>Details & options</summary>
  {!s&&<Field name="date" type="date" label="Date" value={old?.date||today} required/>}

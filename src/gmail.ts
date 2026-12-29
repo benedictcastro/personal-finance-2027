@@ -1,6 +1,6 @@
 import {cents,check,manila,stamp,uid,walletName,type DB,type Source} from './domain'
 import {bytes,digest} from './vault'
-import {failed,sensitive} from './imports'
+import {failed,sensitive,parseDate} from './imports'
 export const scope='https://www.googleapis.com/auth/gmail.readonly'
 type Token={access_token:string;expires_in:number;scope:string}
 declare global{
@@ -57,6 +57,15 @@ export async function request<T>(path:string,token:string,signal:AbortSignal):Pr
  }
  throw Error('Connection interrupted. Sync again to retry.')
 }
+// Explicit self-mail template. Free-form bank alerts never enter this path.
+export function shortcut(body:string){
+ const match=body.trim().match(/^PF2027\|(\d{4}-\d\d-\d\d)\|(IN|OUT)\|(\d+\.\d\d)\|([A-Za-z _-]{3,48})\|([\w-]{6,64})$/)
+ if(!match||sensitive.test(body)||failed.test(body))return
+ const [,raw,direction,amount,description,reference]=match
+ const date=parseDate(raw,'MDY')
+ if(!date||date>manila())return
+ try{return {date,direction,amount:cents(amount),description,reference,reason:'',type:'SHORTCUT'}}catch{return}
+}
 export async function collect(d:DB,token:string,signal:AbortSignal,notify:(n:number)=>void){
  const {sender,label,wallet,synced}=d.settings
  validateSettings(d.settings)
@@ -102,7 +111,8 @@ export async function collect(d:DB,token:string,signal:AbortSignal,notify:(n:num
  const description=/bill due|amount due|due date/i.test(body)?'Bill notice':attachments.length?'Statement attachment':/payroll|salary/i.test(body)?'Payroll alert':'Email alert'
  const reference=body.match(/(?:ref(?:erence)?(?: no\.?)?)[\s:#-]+([\w-]{4,48})/i)?.[1]||''
  const date=manila(Number(msg.internalDate))
- rows.push({id:'gmail:'+id,wallet,type:'EMAIL',institution:walletName(d,wallet),date,amount,direction,description,reference,currency:'PHP',reason:description==='Email alert'&&direction&&amount&&reference?'':description+' · verify receipt date and fields',observedAt:start,hash:await digest(id+body),version:1,batch,status:'review'})
+ const capture=shortcut(body)
+ rows.push({id:'gmail:'+id,wallet,type:'EMAIL',institution:walletName(d,wallet),date,amount,direction,description,reference,currency:'PHP',reason:description==='Email alert'&&direction&&amount&&reference?'':description+' · verify receipt date and fields',observedAt:start,hash:await digest(id+body),version:1,batch,status:'review',...capture})
  }
  page=list.nextPageToken||''
  }while(page)

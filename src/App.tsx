@@ -1,7 +1,7 @@
 import {useState,useEffect,useRef} from 'react'
 import {House,Wallet,Plus,ChartNoAxesColumn,Settings,ArrowUpRight,ArrowDown,CircleAlert,CloudOff,RefreshCw,FileUp,ShieldCheck,Mail,LockKeyhole,BookOpen,Palette,Undo2,Download,Trash2,ListChecks,SlidersHorizontal} from 'lucide-react'
 import {Context,useApp,Period,Bank,Menu,See,Activity,Sheet,Empty,Select,Choose,Field,form,type Panel} from './ui'
-import {active,day,manila,money,report,stamp,balance,type DB,check} from './domain'
+import {active,day,manila,money,report,stamp,balance,walletName,type DB,check} from './domain'
 import {download,seal,type Session} from './vault'
 import {collect,connect,loadGIS,validateSettings} from './gmail'
 import {ingest} from './imports'
@@ -16,7 +16,7 @@ export default function App({d,session,error,warn,busy,lock,erase,commit}:Props)
  const [current,setCurrent]=useState('Home'),[period,setPeriod]=useState(today.slice(0,7)),[hidden,hide]=useState(false)
  const [stack,setStack]=useState<Panel[]>([])
  const p=stack.at(-1)
- const [auth,setAuth]=useState<{token:string,expiry:number}>(),[status,setStatus]=useState(''),[files,setFiles]=useState<File[]>([]),[ready,setReady]=useState(false)
+ const [auth,setAuth]=useState<{token:string,expiry:number}>(),[status,setStatus]=useState(''),[files,setFiles]=useState<Array<{file:File,wallet:string}>>([]),[ready,setReady]=useState(false)
  const ctrl=useRef<AbortController|null>(null)
  const s=d.settings
  const connected=!!auth&&auth.expiry>Date.now()
@@ -44,14 +44,21 @@ export default function App({d,session,error,warn,busy,lock,erase,commit}:Props)
  ctrl.current=controller
  setStatus('Checking mail…')
  try{
- const result=await collect(d,token,controller.signal,n=>setStatus('Checking message '+n))
+ const result={start:stamp(),files:[] as typeof files,skipped:0}
+ const groups:DB['sources'][]=[]
+ for(const filter of [s,...(s.extra||[])]){
+ const part=await collect({...d,settings:{...s,...filter}},token,controller.signal,n=>setStatus(walletName(d,filter.wallet)+' · message '+n))
+ groups.push(part.rows)
+ result.files.push(...part.files.map(file=>({file,wallet:filter.wallet})))
+ result.skipped+=part.skipped
+ }
  controller.signal.throwIfAborted()
  let added=0
  const ok=await change('Gmail sync · '+result.skipped+' skipped, '+result.files.length+' files',x=>{
- added=ingest(x,result.rows,'Gmail')
+ for(const rows of groups)added+=ingest(x,rows,'Gmail')
  x.settings.synced=result.start
  },true)
- if(ok){setStatus(added+' new · '+result.skipped+' skipped · '+result.files.length+' attachments');setFiles(old=>[...old,...result.files])}
+ if(ok){setStatus(added+' new · '+result.skipped+' skipped · '+result.files.length+' attachments');setFiles(result.files)}
  else setStatus('Sync incomplete. Retry.')
  }catch(e){
  const msg=e instanceof Error&&e.name==='Error'?e.message:'Sync interrupted. Retry later.'
@@ -110,18 +117,26 @@ export default function App({d,session,error,warn,busy,lock,erase,commit}:Props)
  }}>{ready?'Connect Gmail':'Load Google sign-in'}</button>:<>
  <button className="primary" onClick={()=>void sync()}>Sync now</button>
  <button onClick={()=>{ctrl.current?.abort();window.google?.accounts.oauth2.revoke(auth.token,()=>setStatus('Check Google Account to confirm revocation.'));setAuth(undefined);setStatus('Disconnected. Confirm revocation in Google Account.')}}>Disconnect & request revocation</button></>)}
- {files.map((file,i)=><Menu key={i} title={'Import attachment '+(i+1)} sub={file.name.split('.').pop()?.toUpperCase()+' · held until lock'} action={()=>show({name:'Import',file,wallet:s.wallet})}/>)}
+ {files.map(({file,wallet},i)=><Menu key={i} title={'Import attachment '+(i+1)} sub={file.name.split('.').pop()?.toUpperCase()+' · held until lock'} action={()=>show({name:'Import',file,wallet})}/>)}
  <p>1. Enable Gmail API in Google Cloud. Create a web client for {location.origin} and add yourself as a test user.</p>
- <p>2. Approve one sender and wallet. Google grants mailbox-wide read access. This app filters the last 30 days, then overlaps 3 days. Alerts need review. Import attachments before locking.</p>
+ <p>2. Approve a sender and wallet per filter. Google grants mailbox-wide read access. This app filters the last 30 days, then overlaps 3 days. Alerts need review. Import attachments before locking.</p>
+ {s.extra?.map(item=><Menu key={item.sender} title={item.sender} sub={walletName(d,item.wallet)+' · Tap to remove'} action={()=>{if(confirm('Remove this sender?'))void change('Removed sender',x=>{
+ check(!ctrl.current,'Wait for sync to finish.')
+ x.settings.extra=x.settings.extra?.filter(y=>y.sender!==item.sender)
+ })}}/>)}
  <form onSubmit={e=>{e.preventDefault();const f=form(e.currentTarget)
  void change('Mail filter changed',x=>{
  check(!ctrl.current,'Wait for sync to finish.')
- Object.assign(x.settings,{client:f('client'),sender:f('sender'),label:f('label'),wallet:f('wallet'),synced:''})
+ const sender=f('sender').toLowerCase()
+ const others=(s.extra||[]).filter(y=>y.sender!==sender)
+ if(s.sender&&s.sender!==sender)others.push({sender:s.sender,label:s.label,wallet:s.wallet})
+ check(others.length<8,'Use up to eight distinct senders.')
+ Object.assign(x.settings,{extra:others,client:f('client'),sender,label:f('label'),wallet:f('wallet'),synced:''})
  validateSettings(x.settings)
  },true).then(ok=>{if(ok){setAuth(undefined);setStatus('Saved. Connect to start.');setFiles([])}})}}>
  <Field name="client" label="OAuth client ID" value={s.client} required/><Field name="sender" label="Exact sender" type="email" value={s.sender} required/><Field name="label" label="Optional Gmail label" value={s.label}/><Choose value={s.wallet||'METROBANK'}/>
- <button className="secondary">Save filter & reset sync</button></form>
- {s.client&&<button onClick={()=>{ctrl.current?.abort();setAuth(undefined);setFiles([]);setStatus('');void change('Removed Gmail settings',x=>Object.assign(x.settings,{client:'',label:'',sender:'',synced:'',wallet:''}))}}>Forget settings</button>}
+ <button className="secondary">Add or update sender & reset sync</button></form>
+ {s.client&&<button onClick={()=>{ctrl.current?.abort();setAuth(undefined);setFiles([]);setStatus('');void change('Removed Gmail settings',x=>Object.assign(x.settings,{extra:[],client:'',label:'',sender:'',synced:'',wallet:''}))}}>Forget settings</button>}
  <p>Revoke access at <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Google Account</a>. Offline or quota limited? Use Settings → Import statement.</p></>
  default:return <LedgerPanel p={page}/>
  }

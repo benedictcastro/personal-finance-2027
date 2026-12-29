@@ -55,10 +55,11 @@ export function Insights(){
  </section></>
 }
 export function PlanPanel({p}:{p:Panel}){
- const {d,show,change,today,fmt,period}=useApp()
+ const {d,show,change,today,fmt,period,hidden}=useApp()
  const [cycle,setCycle]=useState('Monthly')
  const [date,setDate]=useState(period+'-01')
  const [editing,edit]=useState<Plan>()
+ if(hidden)return <Empty>Show amounts in Insights to manage plans and reports.</Empty>
  const monthEnd=endMonth(period)
  const r=report(d,period+'-01',monthEnd)
  if(p.name==='Reports'){
@@ -85,7 +86,7 @@ export function PlanPanel({p}:{p:Panel}){
  {bill&&left>0&&<button onClick={()=>show({name:'Record payment',bill:b.id})}>Record payment</button>}
  {bill&&active(d).filter(e=>e.bill===b.id).map(e=><button key={e.id} onClick={()=>show({name:'Transaction',id:e.id})}>{e.kind} · {fmt(e.amount)}</button>)}
  {goal&&<button onClick={()=>edit(b)}>Update reservation</button>}
- {(!bill||!n)&&<button onClick={()=>{if(confirm('Remove this plan?'))void change('Removed '+b.name,x=>{
+ {(!bill||(!n&&!b.accrual))&&<button onClick={()=>{if(confirm('Remove this plan?'))void change('Removed '+b.name,x=>{
  if(b.accrual){const entry=x.entries.find(e=>e.bill===b.id&&!e.reversed);check(!entry,'Accrued expenses stay in history.')}
  x[key]=x[key].filter(y=>y.id!==b.id)
  })}}>{goal?'Release':'Remove'}</button>}</div>

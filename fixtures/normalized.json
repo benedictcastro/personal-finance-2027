@@ -1,0 +1,741 @@
+{
+  "fictional": true,
+  "sources": [
+    {
+      "id": "STATEMENT:METROBANK:S01",
+      "type": "STATEMENT",
+      "wallet": "METROBANK",
+      "description": "PAYROLL",
+      "direction": "IN",
+      "amount": 1250000,
+      "date": "2027-01-15",
+      "reference": "PAY001",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Rule",
+      "hash": "f4RSRMilfZBdAK1HdYJowTHdctHFUpajwvkOTGQ5BQI=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "Metrobank",
+      "tx": "384cfa25-3c7f-453b-a8a3-53508efea05f"
+    },
+    {
+      "id": "EMAIL:METROBANK:S02",
+      "type": "EMAIL",
+      "wallet": "METROBANK",
+      "description": "PAYROLL",
+      "direction": "IN",
+      "amount": 1250000,
+      "date": "2027-01-15",
+      "reference": "PAY001",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Additional evidence",
+      "hash": "1x8mqjssELxt6jX24Qw2rxMfTDwehxSbZ1r9BAqFcsM=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "Metrobank",
+      "tx": "384cfa25-3c7f-453b-a8a3-53508efea05f"
+    },
+    {
+      "id": "STATEMENT:METROBANK:S03",
+      "type": "STATEMENT",
+      "wallet": "METROBANK",
+      "description": "OWN_TRANSFER_TO_MARIBANK",
+      "direction": "OUT",
+      "amount": 500000,
+      "date": "2027-01-15",
+      "reference": "T001",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Transfer",
+      "hash": "nPW5Fqm1np8Int97YpT7jsYD2f3TOQcPWXPSIIA6vZ8=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "Metrobank",
+      "tx": "bd537b40-9f44-4f17-8bd1-82d8660770d2"
+    },
+    {
+      "id": "STATEMENT:MARIBANK:S04",
+      "type": "STATEMENT",
+      "wallet": "MARIBANK",
+      "description": "OWN_TRANSFER_FROM_METROBANK",
+      "direction": "IN",
+      "amount": 500000,
+      "date": "2027-01-15",
+      "reference": "T001",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Transfer",
+      "hash": "FrpqKyiaIWK83o2GAysSoTFHD0e4Xl0+h0I4QObgPas=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "MariBank",
+      "tx": "bd537b40-9f44-4f17-8bd1-82d8660770d2"
+    },
+    {
+      "id": "STATEMENT:METROBANK:S05",
+      "type": "STATEMENT",
+      "wallet": "METROBANK",
+      "description": "TRANSFER_FEE",
+      "direction": "OUT",
+      "amount": 1500,
+      "date": "2027-01-15",
+      "reference": "F001",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Rule",
+      "hash": "kYlliY/bsauoweSTZVLw0PJwsyUt17bd5Pjbeefh+pw=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "Metrobank",
+      "tx": "23f26f8b-543c-4906-8d3e-5daf60fbf358"
+    },
+    {
+      "id": "STATEMENT:MARIBANK:S06",
+      "type": "STATEMENT",
+      "wallet": "MARIBANK",
+      "description": "INTEREST",
+      "direction": "IN",
+      "amount": 235,
+      "date": "2027-01-16",
+      "reference": "I001",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Rule",
+      "hash": "tBCX2So7otcbHPkBZym/nu2Dtzyc1muJrhABJw6Guhs=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "MariBank",
+      "tx": "26c0c001-d763-412d-8e57-bfbc298bee23"
+    },
+    {
+      "id": "STATEMENT:GCASH:S07",
+      "type": "STATEMENT",
+      "wallet": "GCASH",
+      "description": "RESTAURANT",
+      "direction": "OUT",
+      "amount": 15000,
+      "date": "2027-01-16",
+      "reference": "P001",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Rule",
+      "hash": "TCTcJkKffaZ4SHusmAGqScwhr3yueH2VeFKEZO58jfQ=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "GCash",
+      "tx": "08e17804-981e-449d-ab02-6b913149e76f"
+    },
+    {
+      "id": "STATEMENT:GCASH:S08",
+      "type": "STATEMENT",
+      "wallet": "GCASH",
+      "description": "RESTAURANT",
+      "direction": "OUT",
+      "amount": 15000,
+      "date": "2027-01-16",
+      "reference": "P002",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Rule",
+      "hash": "ZbBbqUgeljxEs4F5Qugo1ix2UjBxyYpDBjxveNfyFpw=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "GCash",
+      "tx": "7b696206-ea82-4f08-87db-1f6f69c3e32d"
+    },
+    {
+      "id": "STATEMENT:GOTYME:S09",
+      "type": "STATEMENT",
+      "wallet": "GOTYME",
+      "description": "ELECTRICITY",
+      "direction": "OUT",
+      "amount": 125000,
+      "date": "2027-01-17",
+      "reference": "B001",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Rule",
+      "hash": "UuDzMJuPxjQME0PDFazbWWcWN3dQvysrXJ5SdyYJTMA=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "GoTyme",
+      "tx": "98ab080e-192a-47f7-bee2-7121d289f367"
+    },
+    {
+      "id": "STATEMENT:GOTYME:S10",
+      "type": "STATEMENT",
+      "wallet": "GOTYME",
+      "description": "ATM_WITHDRAWAL",
+      "direction": "OUT",
+      "amount": 100000,
+      "date": "2027-01-18",
+      "reference": "T002",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Transfer",
+      "hash": "vutbQtruiSV1R71+oGBAyKOkZB0IgQjLUz6ez5hQxmo=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "GoTyme",
+      "tx": "1b30be3a-1585-4ba1-8107-f1f96e3f5d17"
+    },
+    {
+      "id": "MANUAL:CASH:S11",
+      "type": "MANUAL",
+      "wallet": "CASH",
+      "description": "ATM_CASH_RECEIVED",
+      "direction": "IN",
+      "amount": 100000,
+      "date": "2027-01-18",
+      "reference": "T002",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Transfer",
+      "hash": "ryNAFlGNa0GVPzeP0dO9EXWiMD4zZvAi0dToQBQO2+c=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "Cash",
+      "tx": "1b30be3a-1585-4ba1-8107-f1f96e3f5d17"
+    },
+    {
+      "id": "MANUAL:CASH:S12",
+      "type": "MANUAL",
+      "wallet": "CASH",
+      "description": "TRANSPORT",
+      "direction": "OUT",
+      "amount": 8500,
+      "date": "2027-01-18",
+      "reference": "C001",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Rule",
+      "hash": "jgqtWx6k2+Cy2i9YZC4PPRUuWc89xHTV7TL2MiXkEME=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "Cash",
+      "tx": "15c89147-aab6-442c-bf8d-578d92dddc00"
+    },
+    {
+      "id": "STATEMENT:GCASH:S13",
+      "type": "STATEMENT",
+      "wallet": "GCASH",
+      "description": "RESTAURANT_REFUND",
+      "direction": "IN",
+      "amount": 5000,
+      "date": "2027-01-19",
+      "reference": "R001",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Rule",
+      "hash": "f05wccXRyZkTa7CoZC0cyIFfWeaFEztZmeXL48ySr70=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "GCash",
+      "tx": "49317b56-2d68-41f8-a0ae-95b9742317d1"
+    },
+    {
+      "id": "EMAIL:GCASH:S14",
+      "type": "EMAIL",
+      "wallet": "GCASH",
+      "description": "UNKNOWN_COUNTERPARTY",
+      "direction": "OUT",
+      "amount": 30000,
+      "date": "2027-01-20",
+      "reference": "U001",
+      "currency": "PHP",
+      "status": "review",
+      "reason": "Confirm alert or category",
+      "hash": "Os0E7a3BsryL/TrmA5cz2LMRyaD8i0TjLU/sy54jR+I=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "GCash"
+    },
+    {
+      "id": "SMS:GOTYME:S15",
+      "type": "SMS",
+      "wallet": "GOTYME",
+      "description": "FAILED_PAYMENT",
+      "direction": "OUT",
+      "amount": 99900,
+      "date": "2027-01-20",
+      "reference": "X001",
+      "currency": "PHP",
+      "status": "rejected",
+      "reason": "Failed",
+      "hash": "QUsoclWFaTBqXuFD4ba90fBnALB9HxAwdl5+bftwOIs=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "GoTyme"
+    },
+    {
+      "id": "STATEMENT:METROBANK:S16",
+      "type": "STATEMENT",
+      "wallet": "METROBANK",
+      "description": "LOAN_PROCEEDS",
+      "direction": "IN",
+      "amount": 1000000,
+      "date": "2027-01-21",
+      "reference": "L001",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Rule",
+      "hash": "UvbMi2jFRYxlPp1C3Imo5Sar1/QMOpA6mDNbo4QG938=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "Metrobank",
+      "tx": "0d01c794-5052-4599-af1a-d62df27bae69"
+    },
+    {
+      "id": "STATEMENT:METROBANK:S17",
+      "type": "STATEMENT",
+      "wallet": "METROBANK",
+      "description": "LOAN_PRINCIPAL",
+      "direction": "OUT",
+      "amount": 200000,
+      "date": "2027-01-22",
+      "reference": "L002",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Rule",
+      "hash": "NrzRJIWv+z7zQwt95ofFH6P01O4rq1EU9xE04y8m/ew=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "Metrobank",
+      "tx": "1e576fd6-ae8e-49c8-8bb0-4c35b83dd67b"
+    },
+    {
+      "id": "STATEMENT:METROBANK:S18",
+      "type": "STATEMENT",
+      "wallet": "METROBANK",
+      "description": "LOAN_INTEREST",
+      "direction": "OUT",
+      "amount": 10000,
+      "date": "2027-01-22",
+      "reference": "L003",
+      "currency": "PHP",
+      "status": "linked",
+      "reason": "Rule",
+      "hash": "R3OuT8ouRZpUgNWqLn2r0VXl2MXFEGYpKuhfAzL1DbM=",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "observedAt": "2026-12-29T05:32:56.378Z",
+      "version": 1,
+      "institution": "Metrobank",
+      "tx": "f9da4245-9228-4c09-9511-3308a80e5c69"
+    }
+  ],
+  "entries": [
+    {
+      "id": "524353bd-71a3-4887-a4a4-582ae1c95783",
+      "kind": "Opening",
+      "wallet": "MARIBANK",
+      "amount": 2000000,
+      "date": "2027-01-01",
+      "category": "Opening",
+      "merchant": "",
+      "reference": "",
+      "created": "2026-12-29T05:32:56.363Z",
+      "lines": [
+        [
+          "Wallet/MARIBANK",
+          2000000
+        ],
+        [
+          "Opening equity",
+          -2000000
+        ]
+      ]
+    },
+    {
+      "id": "233d6648-985f-4228-9ffe-7681ef4f5fca",
+      "kind": "Opening",
+      "wallet": "GCASH",
+      "amount": 285000,
+      "date": "2027-01-01",
+      "category": "Opening",
+      "merchant": "",
+      "reference": "",
+      "created": "2026-12-29T05:32:56.371Z",
+      "lines": [
+        [
+          "Wallet/GCASH",
+          285000
+        ],
+        [
+          "Opening equity",
+          -285000
+        ]
+      ]
+    },
+    {
+      "id": "ce971c35-ec31-4e97-8bf7-c665004d2b53",
+      "kind": "Opening",
+      "wallet": "GOTYME",
+      "amount": 1000000,
+      "date": "2027-01-01",
+      "category": "Opening",
+      "merchant": "",
+      "reference": "",
+      "created": "2026-12-29T05:32:56.371Z",
+      "lines": [
+        [
+          "Wallet/GOTYME",
+          1000000
+        ],
+        [
+          "Opening equity",
+          -1000000
+        ]
+      ]
+    },
+    {
+      "id": "8cc74bb2-cb0f-4606-a1ca-b64a1be4d15f",
+      "kind": "Opening",
+      "wallet": "METROBANK",
+      "amount": 1200000,
+      "date": "2027-01-01",
+      "category": "Opening",
+      "merchant": "",
+      "reference": "",
+      "created": "2026-12-29T05:32:56.371Z",
+      "lines": [
+        [
+          "Wallet/METROBANK",
+          1200000
+        ],
+        [
+          "Opening equity",
+          -1200000
+        ]
+      ]
+    },
+    {
+      "id": "596c06eb-dbf0-41b3-b283-189015f9a542",
+      "kind": "Opening",
+      "wallet": "CASH",
+      "amount": 100000,
+      "date": "2027-01-01",
+      "category": "Opening",
+      "merchant": "",
+      "reference": "",
+      "created": "2026-12-29T05:32:56.371Z",
+      "lines": [
+        [
+          "Wallet/CASH",
+          100000
+        ],
+        [
+          "Opening equity",
+          -100000
+        ]
+      ]
+    },
+    {
+      "id": "384cfa25-3c7f-453b-a8a3-53508efea05f",
+      "kind": "Income",
+      "wallet": "METROBANK",
+      "amount": 1250000,
+      "date": "2027-01-15",
+      "category": "Salary",
+      "merchant": "PAYROLL",
+      "reference": "PAY001",
+      "created": "2026-12-29T05:32:56.380Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Wallet/METROBANK",
+          1250000
+        ],
+        [
+          "Income/Salary",
+          -1250000
+        ]
+      ]
+    },
+    {
+      "id": "bd537b40-9f44-4f17-8bd1-82d8660770d2",
+      "kind": "Transfer",
+      "wallet": "METROBANK",
+      "to": "MARIBANK",
+      "amount": 500000,
+      "date": "2027-01-15",
+      "category": "Transfer",
+      "merchant": "OWN_TRANSFER_TO_MARIBANK",
+      "reference": "T001",
+      "created": "2026-12-29T05:32:56.380Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Wallet/MARIBANK",
+          500000
+        ],
+        [
+          "Wallet/METROBANK",
+          -500000
+        ]
+      ]
+    },
+    {
+      "id": "23f26f8b-543c-4906-8d3e-5daf60fbf358",
+      "kind": "Expense",
+      "wallet": "METROBANK",
+      "amount": 1500,
+      "date": "2027-01-15",
+      "category": "Bank charges",
+      "merchant": "TRANSFER_FEE",
+      "reference": "F001",
+      "created": "2026-12-29T05:32:56.380Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Expense/Bank charges",
+          1500
+        ],
+        [
+          "Wallet/METROBANK",
+          -1500
+        ]
+      ]
+    },
+    {
+      "id": "26c0c001-d763-412d-8e57-bfbc298bee23",
+      "kind": "Income",
+      "wallet": "MARIBANK",
+      "amount": 235,
+      "date": "2027-01-16",
+      "category": "Interest",
+      "merchant": "INTEREST",
+      "reference": "I001",
+      "created": "2026-12-29T05:32:56.380Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Wallet/MARIBANK",
+          235
+        ],
+        [
+          "Income/Interest",
+          -235
+        ]
+      ]
+    },
+    {
+      "id": "08e17804-981e-449d-ab02-6b913149e76f",
+      "kind": "Expense",
+      "wallet": "GCASH",
+      "amount": 15000,
+      "date": "2027-01-16",
+      "category": "Dining",
+      "merchant": "RESTAURANT",
+      "reference": "P001",
+      "created": "2026-12-29T05:32:56.381Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Expense/Dining",
+          15000
+        ],
+        [
+          "Wallet/GCASH",
+          -15000
+        ]
+      ]
+    },
+    {
+      "id": "7b696206-ea82-4f08-87db-1f6f69c3e32d",
+      "kind": "Expense",
+      "wallet": "GCASH",
+      "amount": 15000,
+      "date": "2027-01-16",
+      "category": "Dining",
+      "merchant": "RESTAURANT",
+      "reference": "P002",
+      "created": "2026-12-29T05:32:56.381Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Expense/Dining",
+          15000
+        ],
+        [
+          "Wallet/GCASH",
+          -15000
+        ]
+      ]
+    },
+    {
+      "id": "98ab080e-192a-47f7-bee2-7121d289f367",
+      "kind": "Expense",
+      "wallet": "GOTYME",
+      "amount": 125000,
+      "date": "2027-01-17",
+      "category": "Electricity",
+      "merchant": "ELECTRICITY",
+      "reference": "B001",
+      "bill": "BILL001",
+      "created": "2026-12-29T05:32:56.381Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Expense/Electricity",
+          125000
+        ],
+        [
+          "Wallet/GOTYME",
+          -125000
+        ]
+      ]
+    },
+    {
+      "id": "1b30be3a-1585-4ba1-8107-f1f96e3f5d17",
+      "kind": "Transfer",
+      "wallet": "GOTYME",
+      "to": "CASH",
+      "amount": 100000,
+      "date": "2027-01-18",
+      "category": "Transfer",
+      "merchant": "ATM_WITHDRAWAL",
+      "reference": "T002",
+      "created": "2026-12-29T05:32:56.381Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Wallet/CASH",
+          100000
+        ],
+        [
+          "Wallet/GOTYME",
+          -100000
+        ]
+      ]
+    },
+    {
+      "id": "15c89147-aab6-442c-bf8d-578d92dddc00",
+      "kind": "Expense",
+      "wallet": "CASH",
+      "amount": 8500,
+      "date": "2027-01-18",
+      "category": "Transport",
+      "merchant": "TRANSPORT",
+      "reference": "C001",
+      "created": "2026-12-29T05:32:56.382Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Expense/Transport",
+          8500
+        ],
+        [
+          "Wallet/CASH",
+          -8500
+        ]
+      ]
+    },
+    {
+      "id": "49317b56-2d68-41f8-a0ae-95b9742317d1",
+      "kind": "Refund",
+      "wallet": "GCASH",
+      "amount": 5000,
+      "date": "2027-01-19",
+      "category": "Dining",
+      "merchant": "RESTAURANT_REFUND",
+      "reference": "R001",
+      "created": "2026-12-29T05:32:56.382Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Wallet/GCASH",
+          5000
+        ],
+        [
+          "Expense/Dining",
+          -5000
+        ]
+      ]
+    },
+    {
+      "id": "0d01c794-5052-4599-af1a-d62df27bae69",
+      "kind": "Loan received",
+      "wallet": "METROBANK",
+      "amount": 1000000,
+      "date": "2027-01-21",
+      "category": "Loan",
+      "merchant": "LOAN_PROCEEDS",
+      "reference": "L001",
+      "created": "2026-12-29T05:32:56.382Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Wallet/METROBANK",
+          1000000
+        ],
+        [
+          "Loans",
+          -1000000
+        ]
+      ]
+    },
+    {
+      "id": "1e576fd6-ae8e-49c8-8bb0-4c35b83dd67b",
+      "kind": "Principal repayment",
+      "wallet": "METROBANK",
+      "amount": 200000,
+      "date": "2027-01-22",
+      "category": "Loan",
+      "merchant": "LOAN_PRINCIPAL",
+      "reference": "L002",
+      "created": "2026-12-29T05:32:56.382Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Loans",
+          200000
+        ],
+        [
+          "Wallet/METROBANK",
+          -200000
+        ]
+      ]
+    },
+    {
+      "id": "f9da4245-9228-4c09-9511-3308a80e5c69",
+      "kind": "Expense",
+      "wallet": "METROBANK",
+      "amount": 10000,
+      "date": "2027-01-22",
+      "category": "Interest",
+      "merchant": "LOAN_INTEREST",
+      "reference": "L003",
+      "created": "2026-12-29T05:32:56.382Z",
+      "batch": "23f161a5-e92e-49ec-aad9-3420377d8c0f",
+      "lines": [
+        [
+          "Expense/Interest",
+          10000
+        ],
+        [
+          "Wallet/METROBANK",
+          -10000
+        ]
+      ]
+    }
+  ]
+}

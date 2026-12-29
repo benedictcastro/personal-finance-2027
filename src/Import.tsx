@@ -2,17 +2,18 @@ import {useEffect,useState,useRef,type FormEvent} from 'react'
 import {active,balance,cents,check,day,difference,kinds,total,uid,validate,walletName,type Source,type Kind} from './domain'
 import {adapters,candidates,detect,fields,ingest,link,newStatement,normalize,undoBatch,type Mapping} from './imports'
 import {Choose,Empty,Field,form,Menu,Select,useApp,type Panel} from './ui'
-type Preview={rows:Source[];added:number;wallet:string;start:string;end:string;closing?:number;sum:number;type:string}
+type Preview={data:Source[];revision:number;rows:Source[];added:number;wallet:string;start:string;end:string;closing?:number;sum:number;type:string}
 export function Importer({file,wallet}:{file?:File,wallet?:string}){
  const {d,change,warn,close,fmt,today,hidden}=useApp()
  const [encoding,encode]=useState('utf-8'),[progress,setProgress]=useState(''),[pdf,text]=useState(''),[rows,table]=useState<string[][]>([]),[preview,set]=useState<Preview>()
+ const [saved,retain]=useState<Record<string,string>>({})
  const [limit,more]=useState(40)
  const ctrl=useRef<AbortController|null>(null)
  async function load(f:File){
  ctrl.current?.abort()
  const abort=new AbortController()
  ctrl.current=abort
- warn('');text('');table([]);set(undefined);setProgress('Reading locally…')
+ retain({});warn('');text('');table([]);set(undefined);setProgress('Reading locally…')
  try{
  check(f.size<=15000000,'File too large.')
  if(/\.pdf$/i.test(f.name)){
@@ -39,6 +40,7 @@ export function Importer({file,wallet}:{file?:File,wallet?:string}){
  const f=form(e.currentTarget)
  setProgress('Checking transactions…')
  try{
+ retain(Object.fromEntries([...new FormData(e.currentTarget)].map(([k,v])=>[k,String(v)])))
  const wallet=f('wallet'),type=f('type'),batch=uid()
  const mapping:Mapping=Object.fromEntries(fields.map(k=>[k,Number(f(k))]))
  check(mapping.date!==-1&& (mapping.amount!==-1||mapping.debit!==-1||mapping.credit!==-1),'Map date and amount or debit/credit.')
@@ -47,13 +49,18 @@ export function Importer({file,wallet}:{file?:File,wallet?:string}){
  const start=f('start')||dates[0],end=f('end')||dates.at(-1)
  check(start&&end&&end>=start&&end<=today&&dates.every(v=>v>=start&&v<=end),'Check the date format and completed period.')
  const sum=total(data.filter(s=>s.status!=='rejected'&&s.currency==='PHP'&&['IN','OUT'].includes(s.direction)).map(s=>(s.amount||0)*(s.direction==='OUT'?-1:1)))
- if(f('opening'))check(balance(d,wallet,new Date(Date.parse(start)-86400000).toISOString().slice(0,10))===cents(f('opening'),true),'Opening control differs from the prior recorded balance.')
+ if(f('opening')){
+ const opened=active(d).find(e=>e.kind==='Opening'&&e.wallet===wallet&&day(e)===start)
+ const previous=balance(d,wallet,new Date(Date.parse(start)-86400000).toISOString().slice(0,10))
+ check(previous+(opened?.amount||0)===cents(f('opening'),true),'Opening control differs from recorded balance.')
+ if(f('closing'))check(cents(f('closing'),true)-cents(f('opening'),true)===sum,'Statement movement differs from the opening and closing controls.')
+ }
  if(f('net'))check(sum===cents(f('net'),true),'Net movement control failed.')
  if(f('count'))check(Number(f('count'))===data.length,'Row count control failed.')
  const next=structuredClone(d)
  const added=ingest(next,data,type)
  validate(next)
- set({rows:next.sources.filter(s=>s.batch===batch),added,start,end,type,wallet,sum,closing:f('closing')?cents(f('closing'),true):undefined})
+ set({data,revision:d.audit.length,rows:next.sources.filter(s=>s.batch===batch),added,start,end,type,wallet,sum,closing:f('closing')?cents(f('closing'),true):undefined})
  }catch(e){warn(e instanceof Error&&e.name==='Error'?e.message:'Invalid mapping. Check the file.')}finally{setProgress('')}
  }
  if(hidden)return <Empty>Show amounts to review evidence.</Empty>
@@ -66,7 +73,7 @@ export function Importer({file,wallet}:{file?:File,wallet?:string}){
  {preview.rows.slice(0,limit).map(s=><Menu key={s.id} title={s.description||'Unnamed'} sub={s.date+' · '+s.status+' · '+s.reason} end={s.direction+' '+(s.amount?fmt(s.amount):'?')}/>)}
  {limit<added&&<button onClick={()=>more(limit+40)}>Show more</button>}
  {added>0&&<button className="primary" onClick={()=>void change('Imported '+type,x=>{
- check(ingest(x,preview.rows.map(s=>({...s,tx:undefined,status:s.status==='linked'?'review':s.status,reason:s.status==='linked'?'':s.reason})),type)===added,'Data changed. Preview again.')
+ check(x.audit.length===preview.revision&&ingest(x,preview.data,type)===added,'Data changed. Preview again.')
  if(type==='STATEMENT')newStatement(x,wallet,start,end,closing,preview.rows[0].batch)
  })}>Confirm import</button>}
  <button onClick={()=>set(undefined)}>Back to mapping</button><button onClick={close}>Cancel</button></>
@@ -79,14 +86,14 @@ export function Importer({file,wallet}:{file?:File,wallet?:string}){
  <textarea aria-label="Extracted PDF" value={pdf} onChange={e=>text(e.target.value)}/>
  <button className="secondary" onClick={()=>void load(new File([pdf],'extracted.csv'))}>Map edited CSV</button></>}
  {rows.length>0&&<form onSubmit={prepare}>
- <Choose value={wallet||'MARIBANK'}/><Select name="type" label="Evidence" items={['STATEMENT','SMS','EMAIL','MANUAL']}/>
+ <Choose value={saved.wallet||wallet||'MARIBANK'}/><Select name="type" label="Evidence" value={saved.type} items={['STATEMENT','SMS','EMAIL','MANUAL']}/>
  <p>{rows.length-1} rows · first row {rows[1].join(' / ')}</p>
- {fields.map(k=><Select name={k} label={k.replace('_',' ')} key={k} items={[['-1','Not mapped'],...rows[0].map((x,i)=>[String(i),x] as [string,string])]} value={String(map[k])}/>)}
- <Select name="format" label="Date order (ISO also accepted)" items={['MDY','DMY']}/>
- <Select name="unit" label="Decimal separator or unit" items={['Point','Comma','Centavos']}/>
+ {fields.map(k=><Select name={k} label={k.replace('_',' ')} key={k} items={[['-1','Not mapped'],...rows[0].map((x,i)=>[String(i),x] as [string,string])]} value={saved[k]??String(map[k])}/>)}
+ <Select name="format" value={saved.format} label="Date order (ISO also accepted)" items={['MDY','DMY']}/>
+ <Select name="unit" value={saved.unit} label="Decimal separator or unit" items={['Point','Comma','Centavos']}/>
  <p>Without a direction column, signed amounts use negative for outflows. Omitted period dates use the earliest and latest valid rows.</p>
- <Field name="start" type="date" label="From"/><Field name="end" type="date" label="Through"/>
- <Field name="opening" type="money" label="Prior day closing control"/><Field name="closing" type="money" label="Statement closing balance"/><Field name="net" type="money" label="Net movement control"/><Field name="count" type="number" label="Expected row count"/>
+ <Field name="start" value={saved.start} type="date" label="From"/><Field name="end" value={saved.end} type="date" label="Through"/>
+ <Field name="opening" value={saved.opening} type="money" label="Opening balance control"/><Field name="closing" value={saved.closing} type="money" label="Statement closing balance"/><Field name="net" value={saved.net} type="money" label="Net movement control"/><Field name="count" value={saved.count} type="number" label="Expected row count"/>
  <button className="primary" disabled={!!progress}>Preview</button>
  </form>}
  <button onClick={close}>Cancel</button></>
@@ -94,8 +101,8 @@ export function Importer({file,wallet}:{file?:File,wallet?:string}){
 export function Review({p}:{p:Panel}){
  const {d,show,change,fmt,hidden}=useApp()
  if(p.name==='Rules')return <>
- <p>Approve exact wallet and description fragments for statements. Overlapping rules stay in review. Email alerts always require confirmation.</p>
- {d.rules.map(r=><Menu key={r.id} title={r.pattern} sub={r.kind+' · '+r.category} action={()=>{if(confirm('Remove rule?'))void change('Removed rule',x=>{x.rules=x.rules.filter(y=>y.id!==r.id)})}}/>)}
+ <p>Approve exact wallet and description fragments for statements. Overlapping rules stay in review. Ordinary email alerts require confirmation. A wallet-specific rule also posts matching PF2027 Shortcut messages.</p>
+ {d.rules.map(r=><Menu key={r.id} title={r.pattern} sub={(r.wallet?walletName(d,r.wallet):'All')+' · '+r.kind+' · '+r.category} action={()=>{if(confirm('Remove rule?'))void change('Removed rule',x=>{x.rules=x.rules.filter(y=>y.id!==r.id)})}}/>)}
  <form onSubmit={e=>{e.preventDefault();const f=form(e.currentTarget)
  void change('Approved rule',x=>{
  check(f('pattern').length>=3&&f('category'),'Specify a category and a pattern of at least three characters.')

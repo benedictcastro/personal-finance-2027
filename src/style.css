@@ -89,3 +89,12 @@ summary:after{content:'+';font-size:1.4rem}details[open]>summary:after{content:'
 @media(min-width:540px){.welcome{padding-top:16px}.art{border-radius:32px}.shell{padding-top:44px}dialog{margin:auto;border-radius:24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;transform-origin:center}button:active{transform:none}}
 @media print{nav,.shell,button{display:none}dialog{max-height:none;position:static;margin:0}}
+@media(max-width:539px){.welcome{justify-content:flex-start}.welcome h1{font-size:2.125rem}.welcome section{margin-top:0}.welcome form{margin-top:30px}.welcome .link{margin:6px auto}.welcome p{font-size:1rem}}
+@media(max-width:366px){.welcome h1{font-size:1.875rem}}
+@media(prefers-color-scheme:dark){.welcome em{color:#ffa557}}
+.strip{padding-bottom:4px}
+.strip button{padding:11px}
+.section{margin-top:11px}
+.row:has(.badge:not([class*=" b"])){padding:8px 0}
+.shell:has(.demo){padding-top:calc(16px + env(safe-area-inset-top))}
+.shell .card+.row{margin-top:20px}

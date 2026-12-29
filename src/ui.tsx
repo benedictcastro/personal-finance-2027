@@ -17,11 +17,11 @@ export function Field({name,label,value='',type='text',required=false,placeholde
 export function Select({name,label,items,value,onChange}:{name:string,label:string,items:(string|[string,string])[],value?:string,onChange?:(v:string)=>void}){
  return <label>{label}<select name={name} defaultValue={value} onChange={e=>onChange?.(e.target.value)}>{items.map(item=>{const [id,name]=typeof item==='string'?[item,item]:item;return <option key={id} value={id}>{name}</option>})}</select></label>
 }
-export function Choose({name='wallet',label='Wallet',value='CASH',optional=false}:{name?:string,label?:string,value?:string,optional?:boolean}){
+export function Choose({name='wallet',label='Wallet',value='CASH',optional=false,onChange}:{name?:string,label?:string,value?:string,optional?:boolean,onChange?:(v:string)=>void}){
  const {d}=useApp()
  const items:[string,string][]=d.wallets.filter(w=>!w.archived).map(w=>[w.id,w.name])
  if(optional)items.unshift(['','Any wallet'])
- return <Select name={name} label={label} value={value} items={items}/>
+ return <Select name={name} label={label} value={value} items={items} onChange={onChange}/>
 }
 export function Menu({title,sub,action,icon,end}:{title:string,sub?:ReactNode,action?:()=>void,icon?:ReactNode,end?:ReactNode}){
  const content=<>{icon}<span className="grow">{title}{sub!==undefined&&<small>{sub}</small>}</span>{end}{action&&<ChevronRight size={17}/>}</>
@@ -37,7 +37,7 @@ export function Activity({t,w}:{t:Entry,w?:string}){
  const plus=w?delta(t,w)>0:inflows.includes(t.kind)
  const transfer=t.kind==='Transfer'
  const Icon=transfer?ArrowLeftRight:t.category==='Dining'?Utensils:t.category==='Salary'?BriefcaseBusiness:t.category==='Transport'?Bus:t.bill?Receipt:plus?ArrowDownLeft:ArrowUpRight
- const title=(t.merchant||t.category).replaceAll('_',' ')
+ const title=(t.merchant||t.category).replaceAll('_',' ').replace(/\b[A-Z]{3,}\b/g,w=>w[0]+w.slice(1).toLowerCase())
  return <button className="row" onClick={()=>show({name:'Transaction',id:t.id})}><span className={'badge '+(plus?'positive':transfer?'neutral':'')}><Icon size={20}/></span><span className="grow">{title}<small>{day(t)} · {walletName(d,t.wallet)}{transfer?' → '+walletName(d,t.to!):''}</small></span><b className={plus?'gain':''}>{transfer&&!w?'':plus?'+':'−'}{fmt(t.amount)}</b></button>
 }
 export function See({title,action,label='See all'}:{title:string,action:()=>void,label?:string}){

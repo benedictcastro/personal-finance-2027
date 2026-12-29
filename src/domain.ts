@@ -27,14 +27,14 @@ export const inflows:Kind[]=['Income','Refund','Cashback','Loan received','Colle
 const wallet=z.object({id,name:id,type:id,parent:str.optional(),archived:z.boolean().optional()})
 const entry=z.object({id,kind:z.enum(kinds),wallet:id,to:str.optional(),amount:number,date,posting:date.optional(),category:id,merchant:str,reference:str,notes:str.optional(),bill:str.optional(),created:id,reversed:str.optional(),split:z.object({category:id,amount}).optional(),receipt:str.optional(),batch:str.optional()})
 export const source=z.object({id,type:id,wallet:str,date:str,posting:str.optional(),time:str.optional(),amount:number.optional(),direction:str,description:str,reference:str,currency:str,status:z.enum(['review','rejected','linked']),reason:str,tx:str.optional(),observedAt:id,hash:id,batch:id,version:number,institution:str})
-const plan=z.object({id,name:id,amount,date,end:date,category:str,wallet:str,period:str,target:number.optional(),accrual:z.boolean().optional()})
+const plan=z.object({id,name:id,amount:number.nonnegative(),date,end:date,category:str,wallet:str,period:str,target:number.optional(),accrual:z.boolean().optional()})
 const statement=z.object({id,wallet:id,start:date,end:date,closing:number.optional(),opened:str.optional(),batch:str.optional(),created:id})
 const schema=z.object({
  version:z.literal(2), wallets:wallet.array(), entries:entry.array(),sources:source.array(), statements:statement.array(),
  batches:z.array(z.object({id,name:id,date:id,undone:str.optional()})),
  bills:plan.array(), budgets:plan.array(),goals:plan.array(),pay:plan.array(),
  rules:z.array(z.object({id,pattern:id,kind:z.enum(kinds),category:id,wallet:str})),
- settings:z.object({theme:z.enum(['system','dark','light']),days:number.min(0).max(30),timeout:amount.max(60),client:str,sender:str,label:str,wallet:str,synced:str,backup:str}),
+ settings:z.object({theme:z.enum(['system','dark','light']),days:number.min(0).max(30),timeout:amount.max(60),extra:z.array(z.object({sender:id,wallet:id,label:str})).optional(),client:str,sender:str,label:str,wallet:str,synced:str,backup:str}),
  audit:z.array(z.object({at:id,event:id}))
 })
 export type DB=z.infer<typeof schema>
@@ -129,11 +129,14 @@ export function validate(d:DB){
  check(!starts.has(e.wallet),'Opening already set.')
  starts.set(e.wallet,day(e))
  }
+ for(const b of [...d.bills,...d.budgets,...d.pay])check(b.amount>0&&b.end>=b.date,'Check plan dates and amount.')
  for(const w of d.wallets)if(w.parent)check(w.parent!==w.id&&wallets.has(w.parent),'Invalid parent wallet.')
  const tx=new Set(d.entries.map(t=>t.id))
  for(const s of d.sources)if(s.status==='linked')check(s.tx&&tx.has(s.tx),'Missing source link.')
  for(const s of [...d.goals,...d.pay,...d.statements])check(wallets.has(s.wallet),'Missing wallet.')
  for(const e of d.entries){
+ check(!e.receipt||/^data:image\/(jpeg|png);base64,[a-zA-Z0-9+/=]+$/.test(e.receipt),'Invalid receipt.')
+ check(e.kind!=='Bill clearance'||!!e.bill,'A bill is required.')
  check(wallets.has(e.wallet)&& (e.kind==='Transfer'?e.to&&wallets.has(e.to)&&e.to!==e.wallet:!e.to),'Choose valid, distinct wallets.')
  check(Number.isSafeInteger(e.amount)&&(e.kind==='Opening'||e.amount>0)&&(!e.split||e.split.amount<e.amount),'Check amount or split.')
  check(total(lines(e).map(x=>x[1]))===0,'Unbalanced entry.')

@@ -1,4 +1,4 @@
-import {active,cents,check,delta,manila,opening,paid,post,reverse,stamp,uid,walletName,type DB,type Source,type Kind,type Entry} from './domain'
+import {active,cents,check,delta,difference,paid,post,reverse,stamp,uid,walletName,type DB,type Source,type Kind,type Entry} from './domain'
 import {digest} from './vault'
 import {z} from 'zod'
 export const fields=['date','posting','amount','debit','credit','direction','description','reference','currency','status','source_id'] as const
@@ -52,7 +52,7 @@ export async function normalize(data:string[][],o:Options,d:DB){
  const key=get('source_id')||hash+'-'+count
  const status=get('status')
  const reason=failed.test(status+' '+description)?'Failed':!date||(!posting&&get('posting'))?'Invalid date':!amount?'Missing or invalid amount':currency!=='PHP'?'Unsupported currency':!['IN','OUT'].includes(direction)?'Unknown direction':(status&&!/^(posted|success|completed|settled|confirmed)$/i.test(status))||/reversed|reversal|pending/i.test(description)?'Check status':''
- rows.push({id:o.type+':'+o.wallet+':'+key,type:o.type,wallet:o.wallet,description,direction,amount,date,posting:posting||undefined,reference:get('reference'),currency,status:reason==='Failed'?'rejected':'review',reason,hash,batch:o.batch,observedAt:stamp(),version:1,institution:walletName(d,o.wallet)})
+ rows.push({id:o.type==='EMAIL'&&/^gmail:[a-z0-9]+$/i.test(key)?key:o.type+':'+o.wallet+':'+key,type:o.type,wallet:o.wallet,description,direction,amount,date,posting:posting||undefined,reference:get('reference'),currency,status:reason==='Failed'?'rejected':'review',reason,hash,batch:o.batch,observedAt:stamp(),version:1,institution:walletName(d,o.wallet)})
  }
  return rows
 }
@@ -80,7 +80,7 @@ export function ingest(d:DB,rows:Source[],name:string){
  for(const s of structuredClone(rows)){
  const old=prior.get(s.id)
  if(old){
- if(old.hash===s.hash)continue
+ if(old.hash===s.hash||s.id.startsWith('gmail:'))continue
  s.id+=':'+s.hash
  if(prior.has(s.id))continue
  s.reason='Source changed'
@@ -90,30 +90,57 @@ export function ingest(d:DB,rows:Source[],name:string){
  if(!fresh.length)return 0
  const batch=fresh[0].batch
  d.batches.push({id:batch,name,date:stamp()})
- d.sources.push(...fresh)
+ for(const row of fresh)d.sources.push(row)
+ // Index only in memory. Include each posting immediately so later rows see it.
+ const refIndex=new Map<string,Entry[]>(),amountIndex=new Map<string,Entry[]>(),starts=new Map<string,string>()
+ function indexPosting(t:Entry){
+ if(t.kind==='Opening'){starts.set(t.wallet,t.date);return}
+ for(const w of [t.wallet,t.to]){
+ if(!w)continue
+ const byAmount=w+':'+delta(t,w)
+ if(!amountIndex.has(byAmount))amountIndex.set(byAmount,[])
+ amountIndex.get(byAmount)!.push(t)
+ if(t.reference){
+ const key=w+':'+t.reference
+ if(!refIndex.has(key))refIndex.set(key,[])
+ refIndex.get(key)!.push(t)
+ }
+ }
+ }
+ for(const t of active(d))indexPosting(t)
+ const record=(t:Parameters<typeof post>[1])=>{
+ const id=post(d,t)
+ indexPosting(d.entries.at(-1)!)
+ return id
+ }
+ const pendingTransfers=new Map<string,Source[]>()
+ for(const row of d.sources)if(own(row)&&row.reference){
+ if(!pendingTransfers.has(row.reference))pendingTransfers.set(row.reference,[])
+ pendingTransfers.get(row.reference)!.push(row)
+ }
  for(const s of fresh){
  if(s.status!=='review'||s.reason)continue
  const w=d.wallets.find(x=>x.id===s.wallet)
  if(!w||w.archived||!s.amount||!s.date||s.currency!=='PHP'||!['IN','OUT'].includes(s.direction)){s.reason='Check fields';continue}
- if((opening(d,w.id)?.date||'')>(s.posting||s.date)){s.reason='Before opening';continue}
- const possible=candidates(d,s)
- const refs=s.reference?active(d).filter(t=>[t.wallet,t.to].includes(w.id)&&t.reference===s.reference):[]
+ if((starts.get(w.id)||'')>(s.posting||s.date)){s.reason='Before opening';continue}
+ const possible=(amountIndex.get(w.id+':'+signed(s))||[]).filter(e=>near(e.date,s.date,d.settings.days))
+ const refs=refIndex.get(w.id+':'+s.reference)||[]
  if(refs.length===1&&possible.includes(refs[0])&&refs[0].date===s.date&&(!s.posting||s.posting===(refs[0].posting||refs[0].date))&&
- (refs[0].merchant===s.description||refs[0].kind==='Transfer')&&d.sources.some(x=>x.tx===refs[0].id&&x.type!==s.type)){
+ (refs[0].merchant===s.description||s.description==='Email alert'||refs[0].kind==='Transfer')&&d.sources.some(x=>x.tx===refs[0].id&&x.type!==s.type)){
  link(s,refs[0].id,'Additional evidence');continue
  }
- if(refs.length||possible.some(e=>!e.reference||!s.reference)){s.reason='Possible duplicate or correction';continue}
- if(own(s)){
- const pairs=(x:Source)=>d.sources.filter(y=>y.status==='review'&&(!y.reason||y.reason==='Unmatched transfer')&&own(y)&&x.wallet!==y.wallet&&x.reference&&x.reference===y.reference&&x.amount===y.amount&&x.direction!==y.direction&&near(x.date,y.date,d.settings.days))
+ if(refs.length||possible.some(e=>!e.reference||!s.reference||s.type==='SHORTCUT')){s.reason='Possible duplicate or correction';continue}
+ if(own(s)&&['STATEMENT','MANUAL'].includes(s.type)){
+ const pairs=(x:Source)=>(pendingTransfers.get(x.reference)||[]).filter(y=>['STATEMENT','MANUAL'].includes(y.type)&&y.status==='review'&&(!y.reason||y.reason==='Unmatched transfer')&&own(y)&&x.wallet!==y.wallet&&x.reference&&x.reference===y.reference&&x.amount===y.amount&&x.direction!==y.direction&&near(x.date,y.date,d.settings.days))
  const matches=pairs(s)
  if(matches.length!==1||pairs(matches[0]).length!==1){s.reason='Unmatched transfer';continue}
  const a=s.direction==='OUT'?s:matches[0],b=a===s?matches[0]:s
  if((a.posting||a.date)!==(b.posting||b.date)||!((a.description==='ATM_WITHDRAWAL'&&b.wallet==='CASH'&&b.description==='ATM_CASH_RECEIVED')||(a.description==='OWN_TRANSFER_TO_'+b.wallet&&b.description==='OWN_TRANSFER_FROM_'+a.wallet))){s.reason='Check transfer details';continue}
- const id=post(d,{kind:'Transfer',wallet:a.wallet,to:b.wallet,amount:s.amount,date:a.date,posting:a.posting,category:'Transfer',reference:s.reference,merchant:a.description,batch})
+ const id=record({kind:'Transfer',wallet:a.wallet,to:b.wallet,amount:s.amount,date:a.date,posting:a.posting,category:'Transfer',reference:s.reference,merchant:a.description,batch})
  link(a,id,'Transfer');link(b,id,'Transfer');continue
  }
  const rule=classify(d,s)
- if(!rule||!['STATEMENT','MANUAL'].includes(s.type)){s.reason=/amount due|bill due/i.test(s.description)?'Bill notice':'Confirm alert or category';continue}
+ if(!rule||!(['STATEMENT','MANUAL'].includes(s.type)||(s.type==='SHORTCUT'&&'pattern' in rule&&rule.wallet===s.wallet))){s.reason=/amount due|bill due/i.test(s.description)?'Bill notice':'Confirm alert or category';continue}
  const t:Omit<Entry,'id'|'created'>={kind:rule.kind,category:rule.category,date:s.date,posting:s.posting,amount:s.amount,reference:s.reference,wallet:s.wallet,merchant:s.description,batch}
  if(delta({...t,id:'',created:''},w.id)!==signed(s)){s.reason='Direction conflicts with rule';continue}
  if(t.kind==='Expense'){
@@ -123,7 +150,8 @@ export function ingest(d:DB,rows:Source[],name:string){
  t.bill=bills[0].id;if(bills[0].accrual)t.kind='Bill clearance'
  }
  }
- link(s,post(d,t),'Rule')
+ if(d.statements.some(period=>!period.opened&&period.closing!==undefined&&period.wallet===s.wallet&&period.end>=(s.posting||s.date)&&difference(d,period)===0)){s.reason='Verified period';continue}
+ link(s,record(t),'Rule')
  }
  return fresh.length
 }
@@ -144,6 +172,6 @@ export function example(d:DB,rows:string[][],balances:Record<string,number>){
  }))
 }
 export function newStatement(d:DB,wallet:string,start:string,end:string,closing?:number,batch?:string){
- check(start<=end&&end<=manila()||start<=end&&d.batches.some(x=>x.name==='Fictional demo'),'Check statement dates. Use a completed period.')
+ check(start<=end,'Check statement dates. Use a completed period.')
  d.statements.push({id:uid(),start,end,wallet,closing,created:stamp(),batch})
 }

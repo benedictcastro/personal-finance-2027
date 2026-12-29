@@ -1,13 +1,12 @@
-import { useState, useEffect, useRef } from 'react'
+import { useCallback, useState, useEffect, useRef } from 'react'
 import {
   House,
   Wallet,
   Plus,
-  ChartNoAxesColumn,
+  CalendarRange,
+  History as Past,
+  ArrowLeft,
   Settings,
-  ArrowUpRight,
-  ArrowDown,
-  CircleAlert,
   CloudOff,
   RefreshCw,
   FileUp,
@@ -22,27 +21,15 @@ import {
   ListChecks,
   SlidersHorizontal,
 } from 'lucide-react'
-import {
-  Context,
-  useApp,
-  Period,
-  Bank,
-  Menu,
-  See,
-  Activity,
-  Sheet,
-  Empty,
-  Select,
-  Choose,
-  Field,
-  form,
-  type Panel,
-} from './ui'
-import { active, day, manila, money, report, stamp, balance, walletName, type DB, check } from './domain'
+import { Context, Menu, Sheet, Empty, Select, Choose, Field, form, type Panel } from './ui'
+import { reverse, manila, money, stamp, walletName, type DB, check } from './domain'
 import { download, seal, type Session } from './vault'
 import { collect, connect, loadGIS, validateSettings } from './gmail'
 import { ingest } from './imports'
-import { Wallets, LedgerPanel } from './Ledger'
+import { Wallets, WalletMenu, Home, Organize } from './Overview'
+import { History } from './History'
+import { Reports } from './Reports'
+import { LedgerPanel } from './Ledger'
 import { Insights, PlanPanel, exportCSV } from './Plans'
 import { Importer, Review } from './Import'
 type Props = {
@@ -55,8 +42,8 @@ type Props = {
   erase: () => void
   commit: (event: string, fn: (d: DB) => void) => Promise<boolean>
 }
-const tabs = ['Home', 'Wallets', 'Add', 'Insights', 'Settings']
-const icons = [House, Wallet, Plus, ChartNoAxesColumn, Settings]
+const tabs = ['Home', 'Wallet', 'Plan', 'History']
+const icons = [House, Wallet, CalendarRange, Past]
 export default function App({ d, session, error, warn, busy, lock, erase, commit }: Props) {
   const demo = !session
   const [now, setNow] = useState(manila())
@@ -74,7 +61,26 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
     [status, setStatus] = useState(''),
     [files, setFiles] = useState<Array<{ file: File; wallet: string; id: string }>>([]),
     [ready, setReady] = useState(false)
+  const [toast, saved] = useState<string[]>([])
+  const [offline, setOffline] = useState(!navigator.onLine)
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine)
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
+  }, [])
+  useEffect(() => {
+    if (toast.length) {
+      const timer = setTimeout(() => saved([]), 8000)
+      return () => clearTimeout(timer)
+    }
+  }, [toast])
   const ctrl = useRef<AbortController | null>(null)
+  const currentCommit = useRef(commit)
+  currentCommit.current = commit
   const s = d.settings
   const connected = !!auth && auth.expiry > Date.now()
   const health = demo
@@ -104,11 +110,11 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
     }
   }
   const change = async (event: string, fn: (d: DB) => void, keep = false) => {
-    const ok = await commit(event, fn)
+    const ok = await currentCommit.current(event, fn)
     if (ok && !keep) close()
     return ok
   }
-  const fmt = (n: number) => (hidden ? '••••' : money(n))
+  const fmt = useCallback((n: number) => (hidden ? '••••' : money(n)), [hidden])
   useEffect(() => {
     document.documentElement.dataset.theme = s.theme
   }, [s.theme])
@@ -125,6 +131,18 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
     setStatus('Checking mail…')
     try {
       const result = { start: stamp(), files: [] as typeof files, skipped: 0 }
+      if (
+        !(await change(
+          'Gmail sync attempted',
+          (x) => {
+            x.settings.attempt = result.start
+          },
+          true
+        ))
+      ) {
+        setStatus('Could not start sync. Retry.')
+        return
+      }
       const groups: DB['sources'][] = []
       for (const filter of [s, ...(s.extra || [])]) {
         const part = await collect(
@@ -149,7 +167,7 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
         },
         true
       )
-      if (ok) {
+      if (ok && !controller.signal.aborted) {
         setStatus(
           added + ' new · ' + result.skipped + ' skipped · ' + result.files.length + ' attachments'
         )
@@ -157,8 +175,9 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
           ...previous,
           ...result.files.filter((a) => !previous.some((b) => a.id === b.id)),
         ])
-      } else setStatus('Sync incomplete. Retry.')
+      } else if (!controller.signal.aborted) setStatus('Sync incomplete. Retry.')
     } catch (e) {
+      if (controller.signal.aborted) return
       const msg = e instanceof Error && e.name === 'Error' ? e.message : 'Sync interrupted. Retry later.'
       if (msg.includes('Reconnect')) setAuth(undefined)
       setStatus(msg)
@@ -212,6 +231,9 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
   const settings = (
     <>
       <header>
+        <button aria-label="Back to Home" onClick={() => tab('Home')}>
+          <ArrowLeft />
+        </button>
         <h1>Settings</h1>
       </header>
       <section className="card">
@@ -263,6 +285,9 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
           title="Category rules"
           action={() => show({ name: 'Rules' })}
         />
+        <Menu icon={<House />} title="Customize Home" action={() => show({ name: 'Customize Home' })} />
+        <Menu icon={<Wallet />} title="Manage wallets" action={() => tab('Wallet')} />
+        <Menu icon={<Settings />} title="Categories" action={() => show({ name: 'Categories' })} />
         <Menu icon={<BookOpen />} title="Audit history" action={() => show({ name: 'Audit history' })} />
         <Menu
           icon={<Download />}
@@ -288,7 +313,23 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
           />
         )}
       </section>
-      <p>Personal Finance 2027 · v1.0 · PHP · Manila</p>
+      <details>
+        <summary>Data sources & recovery</summary>
+        <p>
+          MariBank and GoTyme accept manual entries and statement files. GCash and Metrobank also support
+          selected email receipts for review. Count physical cash manually. Direct bank APIs are
+          unavailable.
+        </p>
+        <p>
+          Lock the vault to restore an encrypted backup. Keep its original passphrase. Export the current
+          vault before replacing it.
+        </p>
+        <p>
+          Adjust text size and reduced motion on your device. Use the eye to mask amounts or Lock now to
+          end this session.
+        </p>
+      </details>
+      <p>Personal Finance 2027 · v2.0 · PHP · Manila</p>
     </>
   )
   function panel(page: Panel) {
@@ -304,8 +345,19 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
       case 'Payday':
       case 'Savings':
       case 'Budgets':
-      case 'Reports':
+      case 'Forecast':
+      case 'Debts & cards':
+      case 'Receivables':
+      case 'Notes':
+      case 'Recurring':
         return <PlanPanel p={page} />
+      case 'Reports':
+        return <Reports />
+      case 'Wallet options':
+        return <WalletMenu id={page.id!} />
+      case 'Categories':
+      case 'Customize Home':
+        return <Organize categories={page.name === 'Categories'} />
       case 'Preferences':
         return (
           <form
@@ -364,7 +416,14 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
         ) : (
           <>
             <strong>{health}</strong>
-            <p>{syncTime}</p>
+            <p>Last success · {syncTime}</p>
+            <small>
+              Last attempt ·{' '}
+              {s.attempt
+                ? new Date(s.attempt).toLocaleString('en-PH', { timeZone: 'Asia/Manila' })
+                : 'None'}{' '}
+              · {d.sources.filter((x) => x.type === 'EMAIL' && x.status === 'review').length} to review
+            </small>
             <p role="status">{status}</p>
             {s.client &&
               (!connected ? (
@@ -423,6 +482,11 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
               filters the last 30 days, then overlaps 3 days. Alerts need review. Import attachments
               before locking.
             </p>
+            <p>
+              3. Save filters, load Google sign-in and consent to the restricted read-only scope. Connect
+              while online. Review each new receipt before recording.
+            </p>
+            <Menu title="Needs review" action={() => show({ name: 'Needs review' })} />
             {s.extra?.map((item) => (
               <Menu
                 key={item.sender}
@@ -457,6 +521,7 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
                       label: f('label'),
                       wallet: f('wallet'),
                       synced: '',
+                      attempt: '',
                     })
                     validateSettings(x.settings)
                   },
@@ -490,6 +555,7 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
                       label: '',
                       sender: '',
                       synced: '',
+                      attempt: '',
                       wallet: '',
                     })
                   )
@@ -521,13 +587,17 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
         setPeriod,
         hidden,
         fmt,
-        privacy: () => hide(!hidden),
+        privacy: () => {
+          close()
+          hide(!hidden)
+        },
         show,
         close,
         tab,
         change,
         warn,
         busy,
+        saved,
       }}
     >
       <main className="shell">
@@ -537,31 +607,73 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
           </button>
         )}
         {!p && alert}
-        {current === 'Home' ? (
+        {!p && busy && <small aria-live="polite">Saving locally…</small>}
+        {offline && (
+          <small>
+            <CloudOff size={15} /> Offline · local ledger
+          </small>
+        )}
+        {hidden ? (
+          <>
+            <header>
+              <h1>{current}</h1>
+              <button className="eye" onClick={() => hide(false)}>
+                Show amounts
+              </button>
+            </header>
+            <div className="hero">
+              <strong>Amounts hidden</strong>
+              <h1>••••</h1>
+              <p>Show amounts to continue.</p>
+            </div>
+            <button className="secondary" onClick={lock}>
+              {demo ? 'Exit demo' : 'Lock now'}
+            </button>
+          </>
+        ) : current === 'Home' ? (
           <Home status={status} sync={syncTime} />
-        ) : current === 'Wallets' ? (
+        ) : current === 'Wallet' ? (
           <Wallets />
-        ) : current === 'Insights' ? (
+        ) : current === 'Plan' ? (
           <Insights />
+        ) : current === 'History' ? (
+          <History />
         ) : (
           settings
         )}
       </main>
+      {!p && !hidden && !!toast.length && (
+        <aside className="toast" role="status">
+          Entry saved
+          <button
+            onClick={() =>
+              void change('Undo entry', (x) => {
+                for (const id of toast) reverse(x, id)
+                x.templates = x.templates.filter((t) => !toast.includes(t.entry))
+              }).then((ok) => {
+                if (ok) saved([])
+              })
+            }
+          >
+            Undo
+          </button>
+        </aside>
+      )}
       <nav aria-label="Main">
-        {tabs.map((t, i) => {
-          const Icon = icons[i]
-          return (
-            <button
-              key={t}
-              className={i === 2 ? 'add' : ''}
-              aria-current={t === current ? 'page' : undefined}
-              onClick={() => tab(t)}
-            >
-              <Icon size={22} fill={t === current && i === 0 ? 'currentColor' : 'none'} />
-              {t}
-            </button>
-          )
-        })}
+        <div>
+          {tabs.map((t, i) => {
+            const Icon = icons[i]
+            return (
+              <button key={t} aria-current={t === current ? 'page' : undefined} onClick={() => tab(t)}>
+                <Icon size={22} />
+                {t}
+              </button>
+            )
+          })}
+        </div>
+        <button className="add" aria-label="Add" disabled={hidden} onClick={() => tab('Add')}>
+          <Plus size={30} />
+        </button>
       </nav>
       {p && (
         <Sheet
@@ -573,100 +685,10 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
           }}
         >
           {alert}
+          {busy && <small aria-live="polite">Saving locally…</small>}
           {panel(p)}
         </Sheet>
       )}
     </Context.Provider>
-  )
-}
-function Home({ status, sync }: { status: string; sync: string }) {
-  const { d, show, tab, period, fmt, today, demo } = useApp()
-  const month = report(d, period + '-01', period + '-31')
-  const cash = report(d, '', today).cash
-  const items = active(d)
-    .filter((e) => e.kind !== 'Opening' && day(e).startsWith(period))
-    .reverse()
-    .sort((a, b) => day(b).localeCompare(day(a)))
-  const count =
-    d.sources.filter((s) => s.status === 'review').length +
-    d.statements.filter(
-      (s) => !s.opened && s.closing !== undefined && s.closing !== balance(d, s.wallet, s.end)
-    ).length
-  const wallets = d.wallets.filter((w) => !w.archived)
-  return (
-    <>
-      <header>
-        <h1>Overview</h1>
-        <Period />
-      </header>
-      <div className="hero">
-        <strong>Recorded balance</strong>
-        <h1>{fmt(cash)}</h1>
-        <div className="cols">
-          <div>
-            Money in
-            <b>
-              <ArrowUpRight color="#a2e58c" />
-              {fmt(month.income)}
-            </b>
-          </div>
-          <div>
-            Money out
-            <b>
-              <ArrowDown color="#ffa557" />
-              {fmt(month.expense)}
-            </b>
-          </div>
-        </div>
-        <div className="health">
-          <button onClick={() => show({ name: 'Gmail' })}>
-            <CloudOff size={17} />
-            {demo ? 'Offline demo' : status || sync}
-          </button>
-          <button onClick={() => show({ name: 'Needs review' })}>
-            <CircleAlert color="#ffa557" size={18} />
-            Needs review · {count}
-          </button>
-        </div>
-      </div>
-      {!demo && !d.entries.length && (
-        <Menu
-          title="Set opening balances"
-          sub="Optional · add only known amounts"
-          action={() => tab('Wallets')}
-        />
-      )}
-      <See title="Wallets" action={() => tab('Wallets')} />
-      <div className="strip">
-        {wallets.map((w) => (
-          <button key={w.id} onClick={() => show({ name: 'Wallet', id: w.id })}>
-            <Bank w={w} />
-            <strong>{w.name}</strong>
-            {fmt(balance(d, w.id, today))}
-          </button>
-        ))}
-      </div>
-      <See title="Recent activity" action={() => show({ name: 'Activity' })} />
-      <section className="card">
-        {items.length ? (
-          items.slice(0, 3).map((t) => <Activity key={t.id} t={t} />)
-        ) : (
-          <Empty>No entries this month. Tap Add to record one.</Empty>
-        )}
-      </section>
-      <Menu
-        title="Bills & reminders"
-        action={() => show({ name: 'Bills' })}
-        sub={d.bills.length ? fmt(month.due) + ' outstanding through ' + period : 'Set up a due date'}
-      />
-      <small>
-        {d.statements.filter((x) => !x.opened).length} statements or counts · Coverage may be incomplete
-      </small>
-      {!demo && (!d.settings.backup || Date.now() - Date.parse(d.settings.backup) > 604800000) && (
-        <button className="link" onClick={() => tab('Settings')}>
-          Save an encrypted backup
-        </button>
-      )}
-    </>
   )
 }

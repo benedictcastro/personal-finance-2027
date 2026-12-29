@@ -69,80 +69,86 @@ export async function normalize(data: string[][], o: Options, d: DB) {
   const repeats = new Map<string, number>()
   const fileHash = await digest(JSON.stringify(data))
   const rows: Source[] = []
-  for (const row of data) {
-    const get = (k: keyof Mapping) => row[o.map[k] ?? -1]?.trim() || ''
-    const text = row.join(' ')
-    check(!sensitive.test(text), 'Remove sensitive or promotional rows before importing.')
-    const description = get('description').slice(0, 180)
-    const currency = get('currency').toUpperCase() || 'PHP'
-    const date = parseDate(get('date'), o.format),
-      posting = parseDate(get('posting'), o.format)
-    let direction = get('direction').toUpperCase()
-    if (['CR', 'CREDIT'].includes(direction)) direction = 'IN'
-    if (['DR', 'DEBIT'].includes(direction)) direction = 'OUT'
-    let amount
-    const value = (s: string) =>
-      o.unit === 'Centavos'
-        ? /^-?\d+$/.test(s)
-          ? Number(s)
-          : NaN
-        : cents(o.unit === 'Comma' ? s.replaceAll('.', '').replace(',', '.') : s, true)
-    try {
-      if (get('amount')) {
-        const n = value(get('amount'))
-        if (!direction) direction = n < 0 ? 'OUT' : 'IN'
-        if (n < 0 && direction === 'IN') throw Error()
-        amount = Math.abs(n)
-      } else {
-        const dr = value(get('debit') || '0'),
-          cr = value(get('credit') || '0')
-        if (Boolean(dr) === Boolean(cr) || !Number.isFinite(dr + cr)) throw Error()
-        amount = Math.abs(dr || cr)
-        direction = dr ? 'OUT' : 'IN'
+  for (let offset = 0; offset < data.length; offset += 256) {
+    const slice = data.slice(offset, offset + 256)
+    const hashes = await Promise.all(slice.map((row) => digest(JSON.stringify(row))))
+    for (const [index, row] of slice.entries()) {
+      const get = (k: keyof Mapping) => row[o.map[k] ?? -1]?.trim() || ''
+      const text = row.join(' ')
+      check(!sensitive.test(text), 'Remove sensitive or promotional rows before importing.')
+      const description = get('description').slice(0, 180)
+      const currency = get('currency').toUpperCase() || 'PHP'
+      const date = parseDate(get('date'), o.format),
+        posting = parseDate(get('posting'), o.format)
+      let direction = get('direction').toUpperCase()
+      if (['CR', 'CREDIT'].includes(direction)) direction = 'IN'
+      if (['DR', 'DEBIT'].includes(direction)) direction = 'OUT'
+      let amount
+      const value = (s: string) =>
+        o.unit === 'Centavos'
+          ? /^-?\d+$/.test(s)
+            ? Number(s)
+            : NaN
+          : cents(o.unit === 'Comma' ? s.replaceAll('.', '').replace(',', '.') : s, true)
+      try {
+        if (get('amount')) {
+          const n = value(get('amount'))
+          if (!direction) direction = n < 0 ? 'OUT' : 'IN'
+          if (n < 0 && direction === 'IN') throw Error()
+          amount = Math.abs(n)
+        } else {
+          const dr = value(get('debit') || '0'),
+            cr = value(get('credit') || '0')
+          if (Boolean(dr) === Boolean(cr) || !Number.isFinite(dr + cr)) throw Error()
+          amount = Math.abs(dr || cr)
+          direction = dr ? 'OUT' : 'IN'
+        }
+      } catch {
+        amount = undefined
       }
-    } catch {
-      amount = undefined
+      if (!Number.isSafeInteger(amount) || !amount) amount = undefined
+      const hash = hashes[index]
+      const count = (repeats.get(hash) || 0) + 1
+      repeats.set(hash, count)
+      const key = get('source_id') || (get('reference') ? '' : fileHash + '-') + hash + '-' + count
+      const status = get('status')
+      const reason = failed.test(status + ' ' + description)
+        ? 'Failed'
+        : !date || (!posting && get('posting'))
+          ? 'Invalid date'
+          : !amount
+            ? 'Missing or invalid amount'
+            : currency !== 'PHP'
+              ? 'Unsupported currency'
+              : !['IN', 'OUT'].includes(direction)
+                ? 'Unknown direction'
+                : (status && !/^(posted|success|completed|settled|confirmed)$/i.test(status)) ||
+                    /reversed|reversal|pending/i.test(description)
+                  ? 'Check status'
+                  : ''
+      rows.push({
+        id:
+          o.type === 'EMAIL' && /^gmail:[a-z0-9]+$/i.test(key)
+            ? key
+            : o.type + ':' + o.wallet + ':' + key,
+        type: o.type,
+        wallet: o.wallet,
+        description,
+        direction,
+        amount,
+        date,
+        posting: posting || undefined,
+        reference: get('reference'),
+        currency,
+        status: reason === 'Failed' ? 'rejected' : 'review',
+        reason,
+        hash,
+        batch: o.batch,
+        observedAt: stamp(),
+        version: 1,
+        institution: walletName(d, o.wallet),
+      })
     }
-    if (!Number.isSafeInteger(amount) || !amount) amount = undefined
-    const hash = await digest(JSON.stringify(row))
-    const count = (repeats.get(hash) || 0) + 1
-    repeats.set(hash, count)
-    const key = get('source_id') || (get('reference') ? '' : fileHash + '-') + hash + '-' + count
-    const status = get('status')
-    const reason = failed.test(status + ' ' + description)
-      ? 'Failed'
-      : !date || (!posting && get('posting'))
-        ? 'Invalid date'
-        : !amount
-          ? 'Missing or invalid amount'
-          : currency !== 'PHP'
-            ? 'Unsupported currency'
-            : !['IN', 'OUT'].includes(direction)
-              ? 'Unknown direction'
-              : (status && !/^(posted|success|completed|settled|confirmed)$/i.test(status)) ||
-                  /reversed|reversal|pending/i.test(description)
-                ? 'Check status'
-                : ''
-    rows.push({
-      id:
-        o.type === 'EMAIL' && /^gmail:[a-z0-9]+$/i.test(key) ? key : o.type + ':' + o.wallet + ':' + key,
-      type: o.type,
-      wallet: o.wallet,
-      description,
-      direction,
-      amount,
-      date,
-      posting: posting || undefined,
-      reference: get('reference'),
-      currency,
-      status: reason === 'Failed' ? 'rejected' : 'review',
-      reason,
-      hash,
-      batch: o.batch,
-      observedAt: stamp(),
-      version: 1,
-      institution: walletName(d, o.wallet),
-    })
   }
   return rows
 }
@@ -264,6 +270,12 @@ export function ingest(d: DB, rows: Source[], name: string) {
       s.reason = 'Before opening'
       continue
     }
+    if (
+      /\b(amount due|bill due|bill notice|payment due|due date|statement ready)\b/i.test(s.description)
+    ) {
+      s.reason = 'Bill notice'
+      continue
+    }
     const possible = (amountIndex.get(w.id + ':' + signed(s)) || []).filter((e) =>
       near(e.date, s.date, d.settings.days)
     )
@@ -312,7 +324,21 @@ export function ingest(d: DB, rows: Source[], name: string) {
       const a = s.direction === 'OUT' ? s : matches[0],
         b = a === s ? matches[0] : s
       if (
-        (a.posting || a.date) !== (b.posting || b.date) ||
+        (a.posting || a.date) > (b.posting || b.date) ||
+        !near(a.posting || a.date, b.posting || b.date, d.settings.days) ||
+        b.currency !== 'PHP' ||
+        a.currency !== 'PHP' ||
+        !['IN', 'OUT'].includes(b.direction) ||
+        !['IN', 'OUT'].includes(a.direction) ||
+        [a, b].some((row) =>
+          d.statements.some(
+            (p) =>
+              p.wallet === row.wallet &&
+              !p.opened &&
+              p.end >= (row.posting || row.date) &&
+              difference(d, p) === 0
+          )
+        ) ||
         !(
           (a.description === 'ATM_WITHDRAWAL' &&
             b.wallet === 'CASH' &&
@@ -322,6 +348,23 @@ export function ingest(d: DB, rows: Source[], name: string) {
         )
       ) {
         s.reason = 'Check transfer details'
+        continue
+      }
+      if ((a.posting || a.date) !== (b.posting || b.date)) {
+        for (const row of [a, b]) {
+          const id = record({
+            kind: row === a ? 'In transit' : 'From transit',
+            wallet: row.wallet,
+            amount: s.amount,
+            date: row.date,
+            posting: row.posting,
+            category: 'Transfer',
+            reference: s.reference,
+            merchant: row.description,
+            batch,
+          })
+          link(row, id, 'Transfer via clearing')
+        }
         continue
       }
       const id = record({
@@ -374,6 +417,7 @@ export function ingest(d: DB, rows: Source[], name: string) {
     if (t.kind === 'Expense') {
       const bills = d.bills.filter(
         (b) =>
+          !b.skipped &&
           b.period === s.date.slice(0, 7) &&
           b.name.toLowerCase() === s.description.toLowerCase() &&
           b.amount - paid(d, b.id) > 0

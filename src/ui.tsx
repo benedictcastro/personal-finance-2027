@@ -1,7 +1,7 @@
 import {
   createContext,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useRef,
   type ReactNode,
   type HTMLInputTypeAttribute,
@@ -14,8 +14,6 @@ import {
   Utensils,
   X,
   Banknote,
-  Landmark,
-  Wallet as Pocket,
   Bus,
   Receipt,
   BriefcaseBusiness,
@@ -30,6 +28,9 @@ export type Panel = {
   source?: string
   bill?: string
   file?: File
+  kind?: Entry['kind']
+  debt?: string
+  amount?: number
 }
 type UI = {
   d: DB
@@ -45,6 +46,7 @@ type UI = {
   tab: (t: string) => void
   change: (event: string, fn: (draft: DB) => void, keep?: boolean) => Promise<boolean>
   warn: (s: string) => void
+  saved: (ids: string[]) => void
   busy: boolean
 }
 export const Context = createContext<UI>(null!)
@@ -59,10 +61,15 @@ export function Sheet({
   back: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
+    const origin = document.activeElement
     el.showModal()
-    return () => el.close()
+    // Close before React detaches the node so the browser can return keyboard focus.
+    return () => {
+      el.close()
+      if (origin instanceof HTMLElement && origin.isConnected) origin.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog
@@ -163,7 +170,9 @@ export function Choose({
   onChange?: (v: string) => void
 }) {
   const { d } = useApp()
-  const items: [string, string][] = d.wallets.filter((w) => !w.archived).map((w) => [w.id, w.name])
+  const items: [string, string][] = d.wallets
+    .filter((w) => !w.archived)
+    .map((w) => [w.id, walletName(d, w.id)])
   if (optional) items.unshift(['', 'Any wallet'])
   return <Select name={name} label={label} value={value} items={items} onChange={onChange} />
 }
@@ -201,16 +210,21 @@ export function Menu({
 }
 export function Bank({ w }: { w: Wallet }) {
   const n = names.map((x) => x.toUpperCase()).indexOf(w.id)
-  const Icon = w.type === 'Cash' ? Banknote : w.type === 'E-wallet' ? Pocket : Landmark
   return (
-    <span className={'badge b' + n}>
-      <Icon size={22} />
+    <span aria-hidden="true" className={'bank badge b' + n}>
+      {w.icon ? (
+        <img src={w.icon} alt="" />
+      ) : w.type === 'Cash' ? (
+        <Banknote size={23} />
+      ) : (
+        ['M', 'G', 'GT', 'MB'][n] || w.name.slice(0, 2).toUpperCase()
+      )}
     </span>
   )
 }
-export function Activity({ t, w }: { t: Entry; w?: string }) {
+export function Activity({ t, w, status }: { t: Entry; w?: string; status?: string }) {
   const { d, fmt, show } = useApp()
-  const plus = w ? delta(t, w) > 0 : inflows.includes(t.kind)
+  const plus = t.kind === 'Opening' ? t.amount >= 0 : w ? delta(t, w) > 0 : inflows.includes(t.kind)
   const transfer = t.kind === 'Transfer'
   const Icon = transfer
     ? ArrowLeftRight
@@ -235,6 +249,7 @@ export function Activity({ t, w }: { t: Entry; w?: string }) {
       </span>
       <span className="grow">
         {title}
+        {status && <small>{status}</small>}
         <small>
           {day(t)} · {walletName(d, t.wallet)}
           {transfer ? ' → ' + walletName(d, t.to!) : ''}
@@ -242,7 +257,7 @@ export function Activity({ t, w }: { t: Entry; w?: string }) {
       </span>
       <b className={plus ? 'gain' : ''}>
         {transfer && !w ? '' : plus ? '+' : '−'}
-        {fmt(t.amount)}
+        {fmt(Math.abs(t.amount))}
       </b>
     </button>
   )

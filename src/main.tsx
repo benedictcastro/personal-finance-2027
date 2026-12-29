@@ -1,11 +1,13 @@
 import { createRoot } from 'react-dom/client'
 import { useState, useRef, useEffect, type FormEvent } from 'react'
 import { Eye, EyeOff, LockKeyhole, CloudUpload, SquarePlay, ArrowLeft } from 'lucide-react'
-import { read, create, unlock, save, seal, type Session, type Envelope } from './vault'
-import { stamp, validate, type DB } from './domain'
+import { download, read, create, unlock, save, seal, type Session, type Envelope } from './vault'
+import { compute } from './worker'
+import { stamp, migrate, type DB } from './domain'
 import { demo } from './demo'
 import App from './App'
 import './style.css'
+import './v2.css'
 
 const errorText = (e: unknown) =>
   e instanceof Error && e.name === 'Error'
@@ -95,10 +97,17 @@ function Root() {
     }
   }
   async function persist(data: DB, key: Session) {
-    const sealed = await seal(key, data)
+    const sealed =
+      data.entries.length + data.sources.length >= 3000
+        ? await compute<Envelope>({ task: 'seal', session: key, db: data })
+        : await seal(key, migrate(data))
     await save(stored?.iv, sealed)
     setStored(sealed)
   }
+  const openVault = (pass: string, file: Envelope) =>
+    file.cipher?.length > 1000000
+      ? compute<Awaited<ReturnType<typeof unlock>>>({ task: 'unlock', pass, file })
+      : unlock(pass, file)
   function start(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget),
@@ -107,15 +116,17 @@ function Root() {
       let item
       if (restore) {
         const file = fd.get('backup') as File
-        item = await unlock(pass, JSON.parse(await file.text()))
+        item = await openVault(pass, JSON.parse(await file.text()))
         if (
           stored &&
           !confirm('Replace this vault with the verified backup? Export the current vault first.')
         )
           return
         await persist(item.data, item.session)
-      } else if (stored) item = await unlock(pass, stored)
-      else {
+      } else if (stored) {
+        item = await openVault(pass, stored)
+        if (item.migrated) await persist(item.data, item.session)
+      } else {
         item = await create(pass)
         await persist(item.data, item.session)
       }
@@ -147,8 +158,8 @@ function Root() {
             const next = structuredClone(active.data)
             fn(next)
             next.audit.push({ event, at: stamp() })
-            validate(next)
             if (active.session) await persist(next, active.session)
+            else migrate(next)
             if (revision === epoch.current) setActive({ ...active, data: next })
           })
         }
@@ -179,6 +190,18 @@ function Root() {
         {error && <p role="alert">{error}</p>}
         {ready ? (
           <form key={String(restore)} onSubmit={start}>
+            {stored && !restore && (
+              <>
+                <small>Before the first v2 unlock, keep an encrypted copy for recovery.</small>
+                <button
+                  className="link"
+                  type="button"
+                  onClick={() => download('Finance-before-unlock.backup.json', JSON.stringify(stored))}
+                >
+                  Export encrypted vault
+                </button>
+              </>
+            )}
             {restore && <FieldFile />}
             <div className="pass">
               <LockKeyhole size={21} />

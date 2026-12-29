@@ -35,8 +35,8 @@ jobs:
         with:
           name: release
           path: |
-            Personal_Finance_2027_v1.0.zip
-            Personal_Finance_2027_v1.0.zip.sha256
+            Personal_Finance_2027_v2.0.zip
+            Personal_Finance_2027_v2.0.zip.sha256
       - name: Check the configured Pages source
         id: pages
         if: github.ref == 'refs/heads/main' && !github.event.repository.private && github.event_name != 'pull_request'

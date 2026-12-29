@@ -2,14 +2,14 @@
   font:
     100%/1.4 -apple-system,
     BlinkMacSystemFont,
-    'Segoe UI',
+    system-ui,
     Arial,
     sans-serif;
   color-scheme: light;
-  --bg: #f2f5f2;
+  --bg: #f5f7f5;
   --paper: #fff;
-  --ink: #102f27;
-  --muted: #50645b;
+  --ink: #132820;
+  --muted: #58685f;
   --action: #164d3f;
   --edge: #dbe4df;
   --tint: #e2eee9;
@@ -19,11 +19,11 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111e19;
-  --paper: #20392e;
-  --ink: #e1ede5;
-  --muted: #c0d2c9;
-  --action: #b1ead3;
+  --bg: #111d18;
+  --paper: #1d3027;
+  --ink: #e9f2ec;
+  --muted: #b7c9bf;
+  --action: #a9e2c7;
   --edge: #365346;
   --tint: #2d5041;
   --error: #ffaf94;
@@ -31,11 +31,11 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #111e19;
-    --paper: #20392e;
-    --ink: #e1ede5;
-    --muted: #c0d2c9;
-    --action: #b1ead3;
+    --bg: #111d18;
+    --paper: #1d3027;
+    --ink: #e9f2ec;
+    --muted: #b7c9bf;
+    --action: #a9e2c7;
     --edge: #365346;
     --tint: #2d5041;
     --error: #ffaf94;
@@ -519,53 +519,6 @@ header h2 {
 }
 meter::-webkit-meter-optimum-value {
   background: #286553;
-}
-nav {
-  display: flex;
-  position: fixed;
-  z-index: 2;
-  bottom: calc(12px + var(--safe));
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(510px, calc(100% - 16px));
-  align-items: stretch;
-  background: var(--paper);
-  border: 1px solid var(--edge);
-  border-radius: 26px;
-  box-shadow: 0 4px 24px #102f2724;
-  padding: 8px 4px;
-}
-@supports (backdrop-filter: blur(16px)) {
-  nav {
-    background: color-mix(in srgb, var(--paper) 97%, transparent);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-  }
-}
-nav button {
-  flex: 1;
-  flex-direction: column;
-  justify-content: flex-end;
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 500;
-  gap: 5px;
-  min-height: 48px;
-}
-nav [aria-current] {
-  font-weight: 700;
-  color: var(--action);
-}
-.add svg {
-  width: 50px;
-  height: 50px;
-  padding: 11px;
-  margin-top: -25px;
-  background: linear-gradient(#ff902f, #df5404);
-  stroke-width: 2.6;
-  color: white;
-  border-radius: 50%;
-  box-shadow: 0 4px 12px #8c400835;
 }
 dialog {
   width: min(540px, 100%);

@@ -1,0 +1,74 @@
+/* global navigator, process, console */
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import { extname } from 'node:path'
+import { chromium } from '@playwright/test'
+import assert from 'node:assert/strict'
+const base = '/personal-finance-2027/'
+const types = {
+  '.js': 'text/javascript',
+  '.mjs': 'text/javascript',
+  '.html': 'text/html',
+  '.css': 'text/css',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.webmanifest': 'application/manifest+json',
+}
+let files = process.argv[2]
+assert(files, 'Pass the path to a previously built v1 dist folder.')
+const server = createServer(async (req, res) => {
+  try {
+    assert(req.url.startsWith(base))
+    const relative = req.url.slice(base.length) || 'index.html'
+    assert(/^(assets\/)?[\w.-]+$/.test(relative))
+    const data = await readFile(files + '/' + relative)
+    res.writeHead(200, { 'content-type': types[extname(relative)] || 'application/octet-stream' })
+    res.end(data)
+  } catch {
+    res.writeHead(404)
+    res.end()
+  }
+})
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+let browser
+try {
+  browser = await chromium.launch()
+  const context = await browser.newContext({ viewport: { width: 375, height: 750 } })
+  const url = 'http://127.0.0.1:' + server.address().port + base
+  const first = await context.newPage()
+  context.setDefaultTimeout(12000)
+  const pass = 'fictional same-scope update'
+  await first.goto(url)
+  await first.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await first.getByLabel('Passphrase', { exact: true }).fill(pass)
+  await first.getByRole('button', { name: 'Create vault' }).click()
+  await first.getByRole('button', { name: 'Add', exact: true }).click()
+  await first.getByLabel('Amount (PHP)').fill('12.34')
+  await first.getByRole('button', { name: 'Save entry' }).click()
+  await first.getByText('−₱12.34', { exact: true }).first().waitFor()
+  files = 'dist'
+  await first.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    await registration.update()
+  })
+  await first.waitForFunction(async () => !!(await navigator.serviceWorker.ready).waiting)
+  await first.close()
+  const page = await context.newPage()
+  await page.waitForTimeout(600)
+  await page.goto(url)
+  await page.getByRole('button', { name: 'Export encrypted vault' }).waitFor()
+  await page.getByLabel('Passphrase', { exact: true }).fill(pass)
+  await page.getByRole('button', { name: 'Unlock' }).click()
+  await page.getByRole('button', { name: 'Plan', exact: true }).waitFor()
+  assert.equal(await page.locator('.hero h1').innerText(), '−₱12.34')
+  await context.setOffline(true)
+  await page.reload()
+  await page.getByLabel('Passphrase', { exact: true }).fill(pass)
+  await page.getByRole('button', { name: 'Unlock' }).click()
+  await page.locator('.hero h1').waitFor()
+  assert.equal(await page.locator('.hero h1').innerText(), '−₱12.34')
+  console.log('PASS same-scope v1 → v2 worker update and second offline unlock')
+} finally {
+  await browser?.close()
+  server.close()
+}

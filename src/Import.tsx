@@ -12,6 +12,7 @@ import {
   validate,
   walletName,
   type Source,
+  type DB,
   type Kind,
 } from './domain'
 import {
@@ -27,7 +28,9 @@ import {
   type Mapping,
 } from './imports'
 import { Choose, Empty, Field, form, Menu, Select, useApp, type Panel } from './ui'
+import { compute } from './worker'
 type Preview = {
+  prepared?: DB
   data: Source[]
   revision: number
   rows: Source[]
@@ -105,11 +108,17 @@ export function Importer({ file, wallet }: { file?: File; wallet?: string }) {
         mapping.date !== -1 && (mapping.amount !== -1 || mapping.debit !== -1 || mapping.credit !== -1),
         'Map date and amount or debit/credit.'
       )
-      const data = await normalize(
-        rows.slice(1),
-        { batch, type, wallet, unit: f('unit'), format: f('format'), map: mapping },
-        d
-      )
+      const indexes = Object.values(mapping).filter((v) => v !== -1)
+      check(new Set(indexes).size === indexes.length, 'Use a separate column for each mapped field.')
+      const options = { batch, type, wallet, unit: f('unit'), format: f('format'), map: mapping }
+      const large = rows.length + d.entries.length + d.sources.length >= 3000
+      const result = large
+        ? await compute<{ db: DB; added: number; sources: Source[] }>(
+            { task: 'preview', rows: rows.slice(1), options, db: d },
+            ctrl.current?.signal
+          )
+        : undefined
+      const data = result?.sources || (await normalize(rows.slice(1), options, d))
       const dates = data
         .map((s) => s.posting || s.date)
         .filter(Boolean)
@@ -148,11 +157,12 @@ export function Importer({ file, wallet }: { file?: File; wallet?: string }) {
       }
       if (f('net')) check(sum === cents(f('net'), true), 'Net movement control failed.')
       if (f('count')) check(Number(f('count')) === data.length, 'Row count control failed.')
-      const next = structuredClone(d)
-      const added = ingest(next, data, type)
-      validate(next)
+      const next = result?.db || structuredClone(d)
+      const added = result?.added ?? ingest(next, data, type)
+      if (!result) validate(next)
       set({
-        data,
+        data: result ? [] : data,
+        prepared: result?.db,
         revision: d.audit.length,
         rows: next.sources.filter((s) => s.batch === batch),
         added,
@@ -204,9 +214,16 @@ export function Importer({ file, wallet }: { file?: File; wallet?: string }) {
             onClick={() =>
               void change('Imported ' + type, (x) => {
                 check(
-                  x.audit.length === preview.revision && ingest(x, preview.data, type) === added,
+                  x.audit.length === preview.revision &&
+                    (preview.prepared || ingest(x, preview.data, type) === added),
                   'Data changed. Preview again.'
                 )
+                if (preview.prepared)
+                  Object.assign(x, {
+                    entries: preview.prepared.entries,
+                    sources: preview.prepared.sources,
+                    batches: preview.prepared.batches,
+                  })
                 if (type === 'STATEMENT')
                   newStatement(x, wallet, start, end, closing, preview.rows[0].batch)
               })

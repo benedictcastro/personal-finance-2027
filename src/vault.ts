@@ -1,3 +1,4 @@
+import { generate } from './planning'
 import { openDB } from 'idb'
 import { z } from 'zod'
 import { blank, check, migrate, type DB } from './domain'
@@ -17,7 +18,12 @@ export const base64 = (bytes: Uint8Array) => {
   for (let i = 0; i < bytes.length; i += 8192) str += String.fromCharCode(...bytes.subarray(i, i + 8192))
   return btoa(str)
 }
-export const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+export const bytes = (s: string) => {
+  const raw = atob(s)
+  const result = new Uint8Array(raw.length)
+  for (let i = 0; i < raw.length; i++) result[i] = raw.charCodeAt(i)
+  return result
+}
 export const digest = async (s: string) =>
   base64(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(s))))
 const random = (n: number) => base64(crypto.getRandomValues(new Uint8Array(n)))
@@ -63,7 +69,12 @@ export async function unlock(p: string, raw: unknown) {
       session.key,
       bytes(file.cipher)
     )
-    return { session, data: migrate(JSON.parse(new TextDecoder().decode(plain))) }
+    const original = JSON.parse(new TextDecoder().decode(plain))
+    const data = migrate(original)
+    const initial = data.bills.length + data.pay.length
+    for (const s of data.series) generate(data, s)
+    const migrated = original.version !== data.version || initial !== data.bills.length + data.pay.length
+    return { session, data: migrated ? migrate(data) : data, migrated }
   } catch {
     throw Error('Wrong passphrase or invalid backup. Nothing changed.')
   }
@@ -79,11 +90,34 @@ export async function read(): Promise<Envelope | undefined> {
 }
 export async function save(previous: string | undefined, next?: Envelope) {
   const t = (await db()).transaction('sealed', 'readwrite')
-  const current = await t.store.get('owner')
-  check(current?.iv === previous, 'Vault changed in another window. Reload before editing.')
-  if (next) await t.store.put(next, 'owner')
-  else await t.store.delete('owner')
-  await t.done
+  const done = t.done
+  void done.catch(() => {})
+  try {
+    const current = await t.store.get('owner')
+    check(current?.iv === previous, 'Vault changed in another window. Reload before editing.')
+    if (next) await t.store.put(next, 'owner')
+    else await t.store.delete('owner')
+    const copy = await t.store.get('owner')
+    check(
+      next
+        ? copy && Object.keys(next).every((key) => copy[key] === next[key as keyof Envelope])
+        : copy === undefined,
+      'Vault verification failed. Nothing changed.'
+    )
+    await done
+  } catch (error) {
+    try {
+      t.abort()
+    } catch {
+      /* The browser already aborted the transaction. */
+    }
+    await done.catch(() => {})
+    if (error instanceof DOMException)
+      throw Error('Save failed. Free device storage and retry. Keep your existing vault and backup.', {
+        cause: error,
+      })
+    throw error
+  }
 }
 export function download(name: string, content: string, type = 'application/json') {
   const a = document.createElement('a')

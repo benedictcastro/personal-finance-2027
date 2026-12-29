@@ -165,6 +165,11 @@ export function classify(d: DB, s: Source) {
       s.description.toLowerCase().includes(r.pattern.toLowerCase())
   )
   if (rules.length) return rules.length === 1 ? rules[0] : undefined
+  if (s.type === 'EMAIL' && s.direction === 'OUT') {
+    if (s.description === 'GCash bill payment') return { kind: 'Expense' as const, category: 'Bills' }
+    if (s.description === 'GCash bank transfer' || s.description === 'Metrobank transfer')
+      return { kind: 'Expense' as const, category: 'Money sent' }
+  }
   const match = patterns.find(([re]) => re.test(s.description))
   return match ? { kind: match[1], category: match[2] } : undefined
 }
@@ -185,6 +190,9 @@ const own = (s: Source) =>
   /^(OWN_TRANSFER_(TO|FROM)_[A-Z0-9-]+|ATM_WITHDRAWAL|ATM_CASH_RECEIVED)$/i.test(s.description)
 export function ingest(d: DB, rows: Source[], name: string) {
   const prior = new Map(d.sources.map((x) => [x.id, x]))
+  const emailRefs = new Set<string>()
+  const emailKey = (s: Source) => JSON.stringify([s.wallet, s.reference])
+  for (const row of d.sources) if (row.type === 'EMAIL' && row.reference) emailRefs.add(emailKey(row))
   const fresh: Source[] = []
   for (const s of structuredClone(rows)) {
     const old = prior.get(s.id)
@@ -193,6 +201,10 @@ export function ingest(d: DB, rows: Source[], name: string) {
       s.id += ':' + s.hash
       if (prior.has(s.id)) continue
       s.reason = 'Source changed'
+    }
+    if (s.type === 'EMAIL' && s.reference) {
+      if (emailRefs.has(emailKey(s))) s.reason = 'Possible duplicate or correction'
+      emailRefs.add(emailKey(s))
     }
     prior.set(s.id, s)
     fresh.push(s)
@@ -336,7 +348,12 @@ export function ingest(d: DB, rows: Source[], name: string) {
         (s.type === 'SHORTCUT' && 'pattern' in rule && rule.wallet === s.wallet)
       )
     ) {
-      s.reason = /amount due|bill due/i.test(s.description) ? 'Bill notice' : 'Confirm alert or category'
+      s.reason =
+        s.type === 'EMAIL' && /^(GCash bank|Metrobank) transfer$/.test(s.description)
+          ? 'Check destination and fees. Choose Transfer if both wallets are yours.'
+          : /amount due|bill due/i.test(s.description)
+            ? 'Bill notice'
+            : 'Confirm alert or category'
       continue
     }
     const t: Omit<Entry, 'id' | 'created'> = {

@@ -22,7 +22,8 @@ import {
 } from '../src/domain'
 import { create, seal, unlock } from '../src/vault'
 import { cleanHTML, collect, request, shortcut } from '../src/gmail'
-import { ingest, normalize, undoBatch, parseDate } from '../src/imports'
+import { receipt, receiptSender } from '../src/receipts'
+import { classify, ingest, normalize, undoBatch, parseDate } from '../src/imports'
 import { csvCell } from '../src/Plans'
 const base = {
   wallet: 'CASH',
@@ -236,4 +237,74 @@ test('unreferenced identical transactions across different files remain reviewab
   expect(d.sources).toHaveLength(3)
   expect(d.sources[1].status).toBe('review')
   expect(report(d).expense).toBe(3200)
+})
+
+test('GCash parses totals with fees once and rejects ambiguous receipts', () => {
+  const transfer = (text: string) =>
+    receipt('noreply-banktransfer@gcash.com', 'GCash Bank Transfer', text)
+  const sample =
+    'Successfully Transferred! Transfer Date 4 April 2024, 12:00 Transfer Amount 100.00 +Fee 2.00 Total 102.00 Ref No. 1000001 Ref No. 1000001'
+  expect(transfer(sample)).toMatchObject({
+    amount: 10200,
+    date: '2024-04-04',
+    direction: 'OUT',
+    reference: '1000001',
+  })
+  expect(transfer(sample.replace('102.00', '100.00'))).toBeUndefined()
+  expect(transfer(sample + ' Ref No. 1000002')).toBeUndefined()
+  expect(transfer(sample + ' reversed')).toBeUndefined()
+  const bill = receipt(
+    'no-reply@gcash.com',
+    'GCash Bills Pay Receipt',
+    'Total Amount PHP 50.00 Amount Paid PHP 50.00 Fee PHP 0.00 Date/Time 2 January 2024 10:30 GCash Ref. No. 1000003'
+  )
+  expect(bill).toMatchObject({ amount: 5000, description: 'GCash bill payment', date: '2024-01-02' })
+})
+
+test('Metrobank filters pending mail, suggests a category and flags repeated references without posting', async () => {
+  const d = blank()
+  const sender = 'ebanking@metrobank.com.ph'
+  const subject = 'Your Instapay transaction is successful'
+  expect(receiptSender(sender, 'Your Instapay transaction is being processed')).toBe(false)
+  Object.assign(d.settings, { sender, client: 'test.apps.googleusercontent.com', wallet: 'METROBANK' })
+  const headers = [
+    { name: 'From', value: sender },
+    { name: 'Authentication-Results', value: 'mx.google.com; dmarc=pass header.from=metrobank.com.ph' },
+    { name: 'Subject', value: subject },
+  ]
+  const body =
+    subject + '. Reference Number: 9000001 Date and Time: 2024-02-29 12:00 Amount: PHP 1,000.50'
+  const mock = vi.fn(async (url: string) => {
+    if (url.includes('messages?'))
+      return Response.json({ messages: [{ id: 'pending' }, { id: 'success' }, { id: 'copy' }] })
+    if (url.includes('pending'))
+      return Response.json({
+        payload: {
+          headers: [
+            ...headers.slice(0, 2),
+            { name: 'Subject', value: 'Your Instapay transaction is being processed' },
+          ],
+        },
+      })
+    return Response.json({
+      internalDate: String(Date.now()),
+      payload: { headers, mimeType: 'text/html', body: { data: btoa(body) } },
+    })
+  })
+  vi.stubGlobal('fetch', mock)
+  const result = await collect(d, 'mock', new AbortController().signal, () => {})
+  expect(result.skipped).toBe(1)
+  expect(mock.mock.calls.some(([url]) => url.includes('pending?format=full'))).toBe(false)
+  expect(ingest(d, result.rows, 'Gmail')).toBe(2)
+  expect(ingest(d, result.rows, 'Gmail')).toBe(0)
+  expect(d.sources[0]).toMatchObject({
+    amount: 100050,
+    date: '2024-02-29',
+    status: 'review',
+    direction: 'OUT',
+    reference: '9000001',
+  })
+  expect(classify(d, d.sources[0])?.category).toBe('Money sent')
+  expect(d.sources[1].reason).toMatch(/duplicate/)
+  expect(d.entries).toHaveLength(0)
 })

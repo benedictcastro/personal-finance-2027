@@ -3,11 +3,23 @@
 | Capability | Implemented and tested locally | Remaining gate or fallback |
 |---|---|---|
 | Local encrypted vault | Web Crypto, authenticated restore, lock, offline reload in Chromium and desktop WebKit | Home Screen storage, Files downloads, keyboard and eviction on a physical iPhone |
-| Gmail foreground | Google Identity Services popup, read-only REST list/metadata/full/attachments, pagination, MIME decoding, bounded search, retries, three-day overlap and stable message IDs. Simulated consent and API tests | Personal Cloud project, real restricted-scope consent, valid sender headers, token renewal, popup and revoke on iPhone. No real mailbox accessed |
+| Gmail foreground | Google Identity Services popup, read-only REST list/metadata/full/attachments, pagination, MIME decoding, bounded search, retries, three-day overlap and stable message IDs. Simulated consent and API tests | Personal Cloud project, real restricted-scope consent, valid sender headers, token renewal, popup and revoke on iPhone. Live app authorization and end-to-end sync remain unverified |
 | Scheduled capture | Optional owner Apps Script source, syntax checked. Gmail metadata to private Drive CSV | Live smoke test, quotas and manual Files retrieval pending. No automatic Drive Picker retrieval |
 | SMS/notification/Files | Recipes and synthetic structured text parser | Every trigger, original payload, privacy setting, lock state, Files delivery and authorization requires physical testing |
 | Direct bank APIs | Disabled future read-only interface | No verified universal free access. Manual statement export or eligible alerts only |
 | GitHub | [Published app](https://benedictcastro.github.io/personal-finance-2027/), verified online and offline from the repository subpath | See [workflow history](https://github.com/benedictcastro/personal-finance-2027/actions) for the latest verification and Pages deployment results |
+
+## Receipt filters
+
+The following receipt templates are supported for review. Only add an exact sender after checking the original message in your mailbox. Save one sender per filter with the corresponding wallet. Keep the web client ID in the encrypted vault and never supply a client secret.
+
+| Wallet | Exact sender | Recognized receipt |
+|---|---|---|
+| Metrobank | `ebanking@metrobank.com.ph` | Successful InstaPay and Send Money notices. Processing notices are skipped. |
+| GCash | `no-reply@gcash.com` | Bills Pay Receipt, including the fee |
+| GCash | `noreply-banktransfer@gcash.com` | Bank Transfer, including the fee |
+
+Confirm the suggested category, destination, amount and date. For transfers between your own wallets, choose Transfer and separate any fee from the principal so the fee is counted once. The same Gmail message is ignored on another sync. A new message with an existing wallet and reference is flagged for review. Unrecognized formats need manual verification. These filters do not provide balances or complete transaction histories.
 
 ## Institution format register
 
@@ -19,7 +31,7 @@
 | Metrobank | Enrolled eSOA or history, payroll detail | Unverified, map statement and verify payroll category |
 | Cash | Cash count and manual record | Manual, optional Shortcut requires device testing |
 
-The four institution adapters select the generic header mapper and are flagged unvalidated. No real bank layout, notification, email template or balance feed is certified. Supply redacted representative examples privately and compare opening, closing, movement, dates, reversals, fee rows, duplicate alerts and control totals independently for each variant. Never commit real samples.
+The four institution adapters select the generic header mapper and are flagged unvalidated. The receipt filters above do not validate any statement layout or balance feed. Supply redacted representative examples privately and compare opening, closing, movement, dates, reversals, fee rows, duplicate alerts and control totals independently for each variant. Never commit real samples.
 
 ## Boundaries
 

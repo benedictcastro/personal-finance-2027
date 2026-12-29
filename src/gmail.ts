@@ -1,6 +1,7 @@
 import { cents, check, manila, stamp, uid, walletName, type DB, type Source } from './domain'
 import { bytes, digest } from './vault'
 import { failed, sensitive, parseDate } from './imports'
+import { receipt, receiptSender } from './receipts'
 export const scope = 'https://www.googleapis.com/auth/gmail.readonly'
 type Token = { access_token: string; expires_in: number; scope: string }
 declare global {
@@ -10,6 +11,7 @@ declare global {
         oauth2: {
           initTokenClient: (o: {
             client_id: string
+            include_granted_scopes: boolean
             scope: string
             callback: (t: Token) => void
             error_callback: () => void
@@ -38,6 +40,7 @@ export function connect(client_id: string) {
     window.google.accounts.oauth2
       .initTokenClient({
         client_id,
+        include_granted_scopes: false,
         scope,
         error_callback: fail,
         callback: (t) => {
@@ -175,6 +178,13 @@ export async function collect(d: DB, token: string, signal: AbortSignal, notify:
         skipped++
         continue
       }
+      const subject =
+        meta.payload.headers?.find((h) => h.name.toLowerCase() === 'subject')?.value.trim() || ''
+      const expected = receiptSender(sender, subject)
+      if (expected === false && /being processed|enrollment|appkey|device linking/i.test(subject)) {
+        skipped++
+        continue
+      }
       const msg = await get<Message>(path + '?format=full')
       const text: string[] = [],
         html: string[] = [],
@@ -230,9 +240,18 @@ export async function collect(d: DB, token: string, signal: AbortSignal, notify:
           : /payroll|salary/i.test(body)
             ? 'Payroll alert'
             : 'Email alert'
-      const reference = body.match(/(?:ref(?:erence)?(?: no\.?)?)[\s:#-]+([\w-]{4,48})/i)?.[1] || ''
+      const reference =
+        body.match(/\bref(?:erence)?\.?(?: (?:no\.?|number))?[\s:#-]+([\w-]{4,48})/i)?.[1] || ''
       const date = manila(Number(msg.internalDate))
-      const capture = shortcut(body)
+      const capture = expected
+        ? receipt(sender, subject, body) || {
+            description: 'Unrecognized receipt',
+            amount: undefined,
+            direction: '',
+            reference: '',
+            reason: 'Check receipt format and status',
+          }
+        : shortcut(body)
       rows.push({
         id: 'gmail:' + id,
         wallet,

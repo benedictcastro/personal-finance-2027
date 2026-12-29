@@ -1,0 +1,40 @@
+
+> personal-finance-2027@1.0.0 lint
+> eslint src tests
+
+
+> personal-finance-2027@1.0.0 typecheck
+> tsc --noEmit
+
+
+> personal-finance-2027@1.0.0 test
+> vitest run tests/unit.test.ts
+
+
+ RUN  v5.1.2 /workspace/personal-finance-2027
+
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  05:38:14
+   Duration  4.56s (tests 89%, import 9%, transform 2%)
+
+
+> personal-finance-2027@1.0.0 build
+> vite build && node cache.mjs
+
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 2355 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                              1.11 kB │ gzip:   0.54 kB
+dist/assets/files.worker-sFoaood1.js        86.86 kB
+dist/assets/pdf.worker.min-CIqJB0yW.mjs  1,271.91 kB
+dist/assets/index-Dp1dPt49.css               9.69 kB │ gzip:   3.28 kB
+dist/assets/index-D96wfEru.js              416.26 kB │ gzip: 131.65 kB
+dist/assets/pdf-CZ00bket.js                443.30 kB │ gzip: 133.34 kB
+
+✓ built in 1.48s
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+PASS /personal-finance-2027/ 11 offline shell files, scoped URLs, offline demo loaded

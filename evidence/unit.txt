@@ -1,0 +1,27 @@
+
+ RUN  v5.1.2 /workspace/personal-finance-2027
+
+ ✓ tests/unit.test.ts > all fixture controls, reimport and undo 70ms
+ ✓ tests/unit.test.ts > exact centavos, bounds, dates and ratio 2ms
+ ✓ tests/unit.test.ts > splits, reservations, transit, fees, loan principal, correction and verification lock 4ms
+ ✓ tests/unit.test.ts > accrual and partial clearance only expense once 2ms
+ ✓ tests/unit.test.ts > same rows, overlap and missing values route to review 3ms
+ ✓ tests/unit.test.ts > migrate snapshot, reject invalid data, random IV, wrong password, tampering 1967ms
+ ✓ tests/unit.test.ts > export neutralizes formulas, HTML is inert 2ms
+ ✓ tests/unit.test.ts > Gmail pagination, nested MIME, inline body and attachment 46ms
+ ✓ tests/unit.test.ts > Gmail HTTP 401 stops 2ms
+ ✓ tests/unit.test.ts > Gmail HTTP 403 stops 1ms
+ ✓ tests/unit.test.ts > Gmail HTTP 429 stops 2ms
+stdout | tests/unit.test.ts > synthetic capacity and search
+10k scan ms 4.14924499999961 50k ledger JSON bytes 8828285
+
+ ✓ tests/unit.test.ts > network failures retry and stop 1528ms
+ ✓ tests/unit.test.ts > synthetic capacity and search 765ms
+ ✓ tests/unit.test.ts > strict shortcut template and approved wallet rule 5ms
+ ✓ tests/unit.test.ts > unreferenced identical transactions across different files remain reviewable 2ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  05:34:07
+   Duration  6.94s (tests 68%, import 17%, transform 14%, worker 1%)
+

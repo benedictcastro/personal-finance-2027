@@ -1,12 +1,14 @@
 # Personal Finance 2027 · 1.0
 
+[Open Personal Finance 2027](https://benedictcastro.github.io/personal-finance-2027/) · [Install on iPhone](#install-and-first-use) · [GitHub Actions](https://github.com/benedictcastro/personal-finance-2027/actions)
+
 iPhone-first, single-user PHP ledger in Asia/Manila. Offline after installation. There is no finance server, payment initiation, bank login, telemetry, paid aggregator or required Google account. Never add personal files, tokens, real balances or mail samples to Git. **Do not use real balances until you have tested unlock, backup, restore and offline launch on your device.**
 
 [User guide](USER_GUIDE.md) · [Connection status](INTEGRATION_STATUS.md) · [Shortcuts](SHORTCUTS.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Test results](QA_REPORT.md) · [Implementation](IMPLEMENTATION_PLAN.md)
 
 ## Browser-only deployment
 
-If the repository already contains this project, skip the upload. A downloaded ZIP must be extracted first. GitHub will store a ZIP unchanged if you upload the archive itself.
+The original deployment is already online. If you use the published app, skip to Install and first use. These instructions are for hosting a separate copy. A downloaded ZIP must be extracted first. GitHub will store a ZIP unchanged if you upload the archive itself.
 
 1. Create a dedicated repository named personal-finance-2027 with default branch main. Keep source private unless you deliberately choose to publish it. Free Pages on a personal free plan requires public source. The workflow skips deployment for private repositories. Do not upgrade, activate billing or enable paid minutes. Private Actions runs consume any included allowance. Check budgets before enabling Actions.
 2. Before choosing Pages, read SECURITY.md about shared origins. Choose an account or domain hosting only code you trust. The published app is publicly reachable. Anyone can create their own local vault. Your vault is never in the published build.

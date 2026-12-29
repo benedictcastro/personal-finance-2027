@@ -2,6 +2,12 @@
 
 **Result.** The production build passed local automated checks. For current CI and publication status, check the repository’s [Actions runs](https://github.com/benedictcastro/personal-finance-2027/actions) and Pages deployment environment. Production bank formats, live Google authorization and physical devices remain unverified.
 
+## Published site verification
+
+[GitHub Actions verification](https://github.com/benedictcastro/personal-finance-2027/actions/runs/52461713107) passed 15 unit and integration tests and 14 browser scenarios. [Pages deployment](https://github.com/benedictcastro/personal-finance-2027/actions/runs/52461793887) published the static build from gh-pages. The [live installation](https://benedictcastro.github.io/personal-finance-2027/) returned HTTP 200 with HTTPS enforced. The published files matched the local build byte for byte, including the manifest, service worker, scripts, PDF worker, styles, art and icons.
+
+In fresh 390 × 844 Playwright contexts, Chromium and WebKit each loaded the hosted demo, registered the scoped service worker, went offline, reloaded and displayed the expected fictional balance. The first Chromium test lacked the cloud proxy certificate. The successful rerun used the environment’s existing certificate authorities in a disposable browser profile with HTTPS verification enabled. No personal data or Google authorization was involved.
+
 ## Reproduction and evidence
 
 Debian 13, Node 24.22.3, npm 11.19.1. Versions are in package-lock.json. Run in the repository. The clean install check used a separate directory containing just the manifests. The main development checkout supplied the production build and tests.

@@ -1,4 +1,4 @@
-const version="9ba0e77e8b0a17d2e160b6ba349654d89cda515a37a610cd20ed252a5466aacc", paths=["./assets/files.worker-sFoaood1.js","./assets/index-Dp1dPt49.css","./assets/index-HD2OZRej.js","./assets/pdf-CZ00bket.js","./assets/pdf.worker.min-CIqJB0yW.mjs","./icon-180.png","./icon-192.png","./icon-512.png","./index.html","./manifest.webmanifest","./terraces.webp"];
+const version="6d45c98a156751473dd3cf914ad71dec018fd4e58a30dc00a55081cf47fc2abc", paths=["./assets/files.worker-sFoaood1.js","./assets/index-ZgYcP_kU.css","./assets/index-fGJSfLYj.js","./assets/pdf-CZ00bket.js","./assets/pdf.worker.min-CIqJB0yW.mjs","./assets/records.worker-DHuftyDF.js","./icon-180.png","./icon-192.png","./icon-512.png","./index.html","./manifest.webmanifest","./terraces.webp"];
 const prefix = 'finance:' + self.registration.scope
 const bucket = prefix + version
 const files = paths.map((p) => new URL(p, self.registration.scope).href)

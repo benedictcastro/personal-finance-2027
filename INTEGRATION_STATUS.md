@@ -1,4 +1,4 @@
-# Integration status · v1.0
+# Integration status · v2.0 preview
 
 | Capability | Implemented and tested locally | Remaining gate or fallback |
 |---|---|---|
@@ -8,6 +8,17 @@
 | SMS/notification/Files | Recipes and synthetic structured text parser | Every trigger, original payload, privacy setting, lock state, Files delivery and authorization requires physical testing |
 | Direct bank APIs | Disabled future read-only interface | No verified universal free access. Manual statement export or eligible alerts only |
 | GitHub | [Published app](https://benedictcastro.github.io/personal-finance-2027/), verified online and offline from the repository subpath | See [workflow history](https://github.com/benedictcastro/personal-finance-2027/actions) for the latest verification and Pages deployment results |
+
+## Upgrade boundaries
+
+This candidate has no production publication. The published URL above is the existing installation. For the new local build, see [verification results](QA_REPORT.md). No authorization or private evidence was used during development.
+
+| Capability | Available in this build | Remaining checks |
+|---|---|---|
+| Bank identity | Colored cards, initials and a cash glyph. Wallet options accept a local PNG, JPEG or WebP | Original icons need redistribution permission. Store listings alone do not establish permission |
+| Receipt capture | Local manual entry with image attachment and local text PDF extraction | OCR for image receipts or scans is unavailable. No image is transmitted for recognition |
+| Dictation, calendar and notifications | Text drafts, in-app calendar and reminders | Device dictation depends on keyboard settings. No app microphone, calendar export, push or Siri integration |
+| History and reporting | Offline category, date, status, wallet and source filters, report summary and journal CSV | Check Files, print and assistive technologies on the target phone |
 
 ## Receipt filters
 

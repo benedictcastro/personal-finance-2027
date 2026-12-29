@@ -1,5 +1,11 @@
 # Third-party notices
 
+## Wallet presentation in v2
+
+GCash, MariBank, GoTyme and Metrobank are names of their respective institutions. They identify user accounts only. No original bank icon, app listing artwork, third-party screenshot, mascot or certification mark ships with this build. Colored cards and plain text initials provide local placeholders. The cash symbol and interface glyphs use Lucide under the license below. Owner-selected icons stay in the private vault and require the owner's right to use them. No affiliation or endorsement is implied.
+
+## Dependency register
+
 Versions and SPDX declarations from the pinned lockfile, including development and optional packages.
 
 - @cacheable/memory 2.2.2 · MIT

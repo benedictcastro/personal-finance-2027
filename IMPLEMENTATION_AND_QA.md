@@ -1,4 +1,6 @@
-# Implementation plan and release gates
+# Original v1 implementation plan and release gates
+
+Historical design targets. For v2 see [the technical specification](TECHNICAL_SPECIFICATION.md), [migration steps](MIGRATION.md) and [current QA](QA_REPORT.md).
 
 Build in dependency order. Use small reviewed commits; each phase must leave the app usable. Do not represent any phase as completed without evidence.
 

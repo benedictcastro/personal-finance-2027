@@ -1,3 +1,13 @@
+# 2.0.0 · local review candidate
+
+- Based on 8971820, preserving the upstream authenticated GCash and Metrobank receipt filters.
+- Added a versioned encrypted vault migration with pre-unlock export, strict preflight and in-transaction verification. Kept the original origin, IndexedDB keys and offline scope.
+- Reorganized the four primary destinations, added configurable Home sections, wallet cards, local icon selection, persistent ordering and a separate Add sheet.
+- Added a keypad, sentence drafts, templates, confirmed-save undo and a searchable calendar with daily totals.
+- Added recurring plans, budget carry, goal and transfer links, named liabilities, installment estimates, receivables, forecast and notes. Expanded reporting, category summaries and journal export.
+- Added clearing for delayed transfers, stronger notice checks, Gmail attempt history and local workers for larger datasets. Extended automated coverage and included fictional evidence.
+- This package requires review before publication. See MIGRATION.md and QA_REPORT.md.
+
 # 1.0.0 · initial offline release
 
 - Added encrypted local owner vault, restore, isolated demo, scoped offline shell and iPhone layout.

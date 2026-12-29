@@ -1,54 +1,103 @@
-# Local release verification · 1.0.0
+# Personal Finance 2027 v2.0 · local release review
 
-**Result.** The production build passed local automated checks. For current CI and publication status, check the repository’s [Actions runs](https://github.com/benedictcastro/personal-finance-2027/actions) and Pages deployment environment. Production bank formats, live Google authorization and physical devices remain unverified.
+Base commit **8971820**, implementation commit **e67bbea**, local branch **upgrade/pf2027-v2**. Publication is held for owner review. This report concerns synthetic data and locally served production files. No access to a private installation, personal mailbox, live statements or real bank account was needed. [Recovery instructions](MIGRATION.md) apply before any upgrade.
 
-## Published site verification
+## Verification context
 
-[GitHub Actions verification](https://github.com/benedictcastro/personal-finance-2027/actions/runs/52461713107) passed 15 unit and integration tests and 14 browser scenarios. [Pages deployment](https://github.com/benedictcastro/personal-finance-2027/actions/runs/52461793887) published the static build from gh-pages. The [live installation](https://benedictcastro.github.io/personal-finance-2027/) returned HTTP 200 with HTTPS enforced. The published files matched the local build byte for byte, including the manifest, service worker, scripts, PDF worker, styles, art and icons.
+The clean starting revision contained two receipt tests beyond the 15 described in the original release notes. The pre-change clean installation, type check, lint, 17 unit and integration tests, production build, 14 browser runs and scoped offline test passed. The baseline used 11 cached files. The v2 shell adds the local records worker.
 
-In fresh 390 × 844 Playwright contexts, Chromium and WebKit each loaded the hosted demo, registered the scoped service worker, went offline, reloaded and displayed the expected fictional balance. The first Chromium test lacked the cloud proxy certificate. The successful rerun used the environment’s existing certificate authorities in a disposable browser profile with HTTPS verification enabled. No personal data or Google authorization was involved.
+The branch retains the original origin and path contract, manifest, storage key, key derivation, journal and reversal semantics, receipt parsers, mapping, review, statement reconciliation, verified-period locks, idle lock, Gmail consent model, optional collector and Pages deployment mechanism. Reviewed risks included pre-existing data, stale tabs, double counting fees or scheduled income, ambiguous evidence, leaking hidden amounts, worker upgrades and shared-origin trust. The base had no uncommitted owner changes.
 
-## Reproduction and evidence
+## Final verification
 
-Debian 13, Node 24.22.3, npm 11.19.1. Versions are in package-lock.json. Run in the repository. The clean install check used a separate directory containing just the manifests. The main development checkout supplied the production build and tests.
+Local Linux environment, Node 24.22.3, npm, Playwright 1.66.1 with Chromium and WebKit. Browser shared libraries were supplied through the environment. Tests use desktop engines with mobile viewports, touch and reduced motion. No physical iPhone or native VoiceOver behavior was tested.
 
-| Command | Observed result |
+| Command | Local result |
 |---|---|
-| npm ci | 155 packages installed in clean dependency check |
-| npm audit --audit-level=high | 0 reported vulnerabilities. Lockfile declarations and runtime license texts in THIRD_PARTY_NOTICES.md. This is not an independent security audit |
-| npm run lint | Passed |
+| npm ci | Clean installation from the pinned lockfile |
+| npm audit --audit-level=high | 0 reported vulnerabilities |
 | npm run typecheck | Passed |
-| npm test and npx vitest run tests/unit.test.ts --reporter=verbose | 15 passed, 0 failed |
-| npm run build | Passed, Vite and service worker generator. Production JS, PDF and tabular workers built |
-| npx playwright install webkit chromium then npm run e2e | 14 passed, 0 failed, seven scenarios per engine |
-| node tests/subpath.mjs | Passed in Chromium. Offline demo opened at /personal-finance-2027/ with 11 scoped static cache URLs |
-| node --check < collector/Code.gs | Passed JavaScript syntax check only |
-| cd fixtures && sha256sum -c SHA256SUMS | All fictional fixture files matched |
-| bash release.sh | Generates complete git archive plus dist, embedded file checksums, archive integrity check and external SHA-256 |
+| npm run lint | Passed |
+| npm test | 28 passed in 2 files |
+| npm run build | Passed, including versioned offline shell |
+| npm run e2e | 30 passed, 15 scenarios per engine |
+| node tests/subpath.mjs | Passed, 12 scoped shell files and offline launch |
+| node tests/update.mjs /path/to/v1/dist | Passed, same path and second offline unlock |
+| node tests/capacity.mjs | Chromium production measurements below |
 
-See evidence/checks.txt, unit.txt, mobile.txt, subpath.txt and install-audit.txt. No customer data used.
+The update test takes the previous revision's built folder as an argument. It creates a synthetic encrypted installation with the v1 UI, updates its worker using the same origin and repository path, unlocks in v2 and repeats offline. The test checks the original −₱12.34 ledger amount. No old build or private recovery file is bundled.
 
-## Fixture results
+During development, new labels made some tests ambiguous, a byte conversion optimization failed backup and receipt regressions, and a keyboard smoke test found that the browser dropped focus after Escape. The label checks now use accessible roles. Byte decoding uses the matching byte offset. Modal cleanup runs before detachment and restores focus to the initiating control. The final checks above supersede those development runs.
 
-All 18 synthetic sources processed. Wallet closing amounts in PHP were MariBank 25,002.35, GCash 2,600.00, GoTyme 7,750.00, Metrobank 27,385.00 and Cash 1,915.00. Recorded cash 64,652.35, income 12,502.35, expenses 1,700.00, surplus 10,802.35, loan liability 8,000.00, net worth 56,652.35. Two paired transfers, one additional evidence record, two separate identical purchases, one review and one rejected record. Electricity settled and Internet unpaid. Reimport change zero. Journal entries balanced. The program compares integer centavos with every control in expected_results.json.
+## Accounting controls
 
-Unit checks also covered precision, Manila rollover, zero income, splits, over-reservation, clearing, partial accrual settlement, corrected and overlapping evidence, verified locks, reversals, migration, invalid snapshots, wrong password, random IVs, tamper rejection, formula protection, HTML handling, structured Shortcut parsing, simulated Gmail pagination and MIME attachments, 401/403/429 and retry after network failures. The benchmark scanned 10,000 synthetic records in approximately 4.15 ms and validated 50,000 entries (8,828,285 JSON bytes) in Node. No 50,000-entry end-to-end encrypted storage, import latency or actual iPhone performance claim.
+The upgrade fixture was independently expressed as domain operations in tests/upgrade.test.ts. Every expected integer-centavo result matched. The supplied private reference kit is excluded.
 
-## Render and interaction checks
+| Measure | Centavos |
+|---|---:|
+| MariBank | 1,698,000 |
+| GCash | 275,000 |
+| GoTyme | 100,000 |
+| Metrobank | 2,748,500 |
+| Cash | 40,000 |
+| Recorded liquid funds | 4,861,500 |
+| Income | 2,500,000 |
+| Expenses | 28,500 |
+| Surplus | 2,471,500 |
+| Outstanding loan | 700,000 |
+| Receivable | 10,000 |
+| Net worth | 4,171,500 |
+| Active reservation | 500,000 |
+| Unpaid bills | 245,000 |
+| Safe to spend | 4,116,500 |
+| Unreceived salary | 2,500,000 |
+| Forecast liquid funds | 7,116,500 |
 
-The requested Playwright suite ran against the built app at http://127.0.0.1:4173/. The local Browser extension's Node REPL tool was unavailable. Scripted Playwright supplied repeatable Chromium and WebKit coverage. The demo test checked the page title, meaningful content, clean console and no page errors, five controls, three recent rows and no horizontal body overflow at 320, 375, 390, 430 and 1024 CSS pixels. Reduced motion was enabled. A 320-pixel enlarged-text Home check also passed. The suite exercised the following paths.
+The existing fictional demo is a different ledger. Its recorded funds are ₱64,652.35. The tests retain the original reference totals and distinguish two similar real purchases from duplicated evidence.
 
-- Welcome → demo → review → skip → exit, with owner storage unchanged.
-- Create vault → Add → amount and save → Cash → compare actual → Settings → dark theme → download backup → lock → restore → offline reload → unlock. The negative synthetic cash amount persisted.
-- CSV then equivalent XLSX → preview → confirm once and verify no new rows on repeat. Unsupported PDF safely rejected and password-protected fictional PDF text recovered.
-- Transfer with a fee → edit fee → reverse → verify cash → reject backdated expense with no change. Budget creation and CSV download passed.
-- Simulated Google popup and Gmail requests → pending evidence without a ledger posting. No personal mailbox, real OAuth token or production client used. The mock test blocks service workers for deterministic interception. Offline worker tests are separate.
+## Synthetic capacity
 
-Visual comparison used the two-screen concept and the rendered 390×844 WebKit screenshots in evidence/welcome.png and evidence/home.png. Checked the terrace art and background blend, native type hierarchy, green balance gradient, orange Add button, rounded white wallet strip, activity density and five-tab order. Removed an upper blank band, tightened row spacing to expose the third activity and increased navigation opacity. The concept's sample bank names, arbitrary amounts and sync claim were replaced with the requested accounts, actual fixture results and explicit offline demo status. Above-the-fold copy adds passphrase recovery guidance and a demo exit. Functional controls are native HTML. No physical device or exact pixel identity is implied.
+A local server serves the built app under the production subpath. The benchmark imports distinct signed Transport rows with references into an empty encrypted vault, checks the reloaded total, filters History by a single reference and adds a cash entry. Measurements preceded the final dialog focus change. Durations are wall-clock milliseconds from Playwright, including UI waits. They are single-run observations, not phone performance predictions.
 
-## Failures and remaining checks
+| Entries | CSV read + preview | Confirm + encrypted save | Reloaded unlock to Home | Search to matching daily total | Save one extra entry |
+|---:|---:|---:|---:|---:|---:|
+| 10,000 | 1,769 | 887 | 912 | 62 | 1,561 |
+| 50,000 | 4,020 | 4,462 | 2,106 | 118 | 4,166 |
 
-- Initial npm cache location was unavailable. A writable workspace cache succeeded. WebKit lacked Linux runtime libraries. Local Debian packages supplied them in the browser bundle. PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 was used for the local helper-library layout. CI uses normal Playwright installation with dependencies.
-- An initial Cash selector ignored its verification subtitle. Switching to the accessible button name fixed both engines. A stale Vite preview process lock required --bypass-lock on a strict dedicated test port. Mock Google routing initially failed under WebKit with a service worker. Isolating the synthetic route fixed this. Real OAuth with the installed worker still requires an owner test. Early lint findings on control-character syntax, unused handlers and browser globals were corrected before rerunning.
-- This report records local checks. Verify remote publication separately by opening the Pages deployment URL and testing a first launch from Safari.
-- Pending real iPhone checks include installation, VoiceOver, keyboard and safe areas, large text throughout dialogs, idle lock, Files downloads, power interruption, eviction, heavy storage, and bank-specific notification delivery. Google consent, token expiry and revocation, private collector, actual bank formats and Excel LTSC 2021 opening require live validation. No automatic Drive retrieval, OCR, payment service or continuous closed-app sync. Use manual statement import and reconciliation until each path is validated.
+History displays 50 rows per page. Large statement previews, authenticated parsing and encryption run in local workers. Full snapshots still need memory and time for cloning, serialization, worker transfer, readback and rendering. At 50,000 entries a save can take several seconds. Wait for confirmation. Real receipt-heavy data, memory pressure, eviction and device quotas remain owner checks.
+
+## Acceptance map
+
+The following are the local checks for the requested IDs. A pass in a simulated environment does not verify a third-party service or hardware.
+
+| IDs | Evidence and result |
+|---|---|
+| MIG-01, MIG-02, MIG-03 | Legacy migration twice, populated evidence, audit, locks, unsupported payload, wrong passphrase, tamper, in-place upgrade with forced transaction abort, unchanged envelope and recovery. Unit, upgrade, workflows and update suites |
+| LED-01, LED-02, LED-03 | All controls above, balanced journal, exact transfer fee, reversal, predecessor and evidence handling. Unit, upgrade and mobile |
+| LED-04 | Actual minus ledger, rejected locked posting, verified cash coverage, explicit reopening and correction. Unit and mobile |
+| LED-05, LED-06, LED-07 | Loan, interest, full card purchase, payment, overpayment rejection, lend, collection, accrual and partial clearance. Unit and upgrade |
+| IMP-01, IMP-02 | Repeated rows, equivalent CSV and XLSX, legitimate equal amounts, unknown fields, date, currency, failure, pending, unreadable and password PDF, cancel. Unit, upgrade and mobile |
+| IMP-03, IMP-04 | Delayed matching via clearing with a separate fee, bill notices blocked, unknown receipt review, rejected failed source and receipt totals. Unit and upgrade |
+| AUTH-01 | Mocked Google sign-in, restricted scope, read-only requests, 401/403/429, second-page failure, no advance, retry and revoke. Unit, mobile and workflows |
+| SEC-01, SEC-02 | Encrypted output and storage checks, DOM masking, text-only HTML treatment, spreadsheet formula neutralization, static asset scope, no unrequested network traffic on gallery routes, tracked content and package inventory review |
+| PWA-01, PWA-02 | Offline reload, old-worker update, abort, injected quota error, preserved payload, retry and double submit. Mobile, workflows, update and subpath |
+| UI-01, UI-02, UI-03, UI-04 | Navigation, grid/list persistence, five original IDs, long press, keyboard move, label, image, grouping, pocket transfer without added funds, unset and negative large values. Visual and workflows |
+| UI-05, UI-06 | Keypad, repeat, cancel, double submit, undo, local grammar, rejected ambiguity and explicit confirmation. Upgrade and workflows |
+| UI-07, UI-08, UI-09 | Month-end and leap anchors, idempotent generation, skipped reminders, rollover, overspend, subcategory, refund, partial salary and bill, reserves and forecast. Upgrade and workflows |
+| UI-10, UI-11 | Manual source and wallet filtering, from date, calendar selection, editor and retained selection, daily net, period CSV compared to category total, journal export. Workflows and mobile |
+| UI-12, UI-13 | 320, 375, 390 and 430 CSS px, additional desktop width, 100% and 200% root text sizing, reduced motion, light and dark, emulated 47 px top and 34 px bottom insets. Checked visible control geometry, horizontal overflow, dock position, native dialog dismissal and focus return. Visual and workflows |
+| PERF-01 | Both scale tests completed with a verified encrypted reload. See timings and limits above |
+
+Solid foreground/background contrast samples using relative luminance were 14.43 for light body text, 5.48 for light secondary text, 12.22 for dark body text, 8.06 for dark secondary text and 9.98 for the primary button. White against the five wallet gradient start colors ranged from 5.16 to 9.01. These samples and screen review do not constitute a full accessibility certification.
+
+The [gallery](evidence/v2/index.html) includes fictional captures of Welcome, Home, grid, list, wallet detail, Add, Plan, History, calendar, review, Reports and Settings. Each screen has light and dark versions. Unrelated legacy evidence at the parent level is retained for comparison.
+
+## Explicit limits and owner checks
+
+- OPT-01. No OCR engine. Enter receipt details by hand, attach a private image if desired or map trusted text. No remote recognition is used.
+- OPT-02. Structured Shortcut templates and duplicate handling are tested with synthetic data. Phone triggers, delivery and permissions remain unverified. Use Files or manual entry.
+- OPT-03. Due reminders are in-app. There is no push delivery, external calendar export, integrated microphone or Siri control.
+- OWNER-01. Before migration, test a private backup and restore, physical installation, safe areas, system text scaling, VoiceOver, keyboard, lock, Files, airplane mode, suspension and restart. Compare original totals, evidence and verified coverage before and after.
+- OWNER-02. Live restricted Gmail OAuth, individual bank formats, optional Apps Script, quotas and revocation require the owner's authorization and private tests. No direct live banking access exists.
+- No authorized original bank artwork was established. Only clearly identified initials, a cash glyph and the optional local image picker ship. No hotlinks or owner screenshot were used.
+- Only after approval, review the branch against the current main branch, merge and allow Verify and deploy to publish the static build. Check the deployed revision, existing path, backup and offline restart. Follow MIGRATION.md for recovery. Do not uninstall the PWA to update it.

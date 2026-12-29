@@ -1,0 +1,47 @@
+added 155 packages in 10s
+> personal-finance-2027@2.0.0 typecheck
+> personal-finance-2027@2.0.0 lint
+> personal-finance-2027@2.0.0 test
+ Test Files  2 passed (2)
+      Tests  28 passed (28)
+> personal-finance-2027@2.0.0 build
+✓ built in 997ms
+PASS /personal-finance-2027/ 12 offline shell files, scoped URLs, offline demo loaded
+PASS same-scope v1 → v2 worker update and second offline unlock
+> personal-finance-2027@2.0.0 e2e
+  ✓   2 [chromium] › tests/mobile.spec.ts:14:1 › onboarding, demo, activity, nav, clean rendering and responsive layout (5.4s)
+  ✓   3 [chromium] › tests/mobile.spec.ts:53:1 › cash, verification, lock, backup, restore and offline reload (3.6s)
+  ✓   4 [chromium] › tests/mobile.spec.ts:97:1 › CSV, XLSX, review and safe repeat (1.4s)
+  ✓   5 [chromium] › tests/mobile.spec.ts:115:1 › unsupported and encrypted PDF text extraction (1.7s)
+  ✓   6 [chromium] › tests/mobile.spec.ts:130:1 › budget and report export (1.2s)
+  ✓   1 [chromium] › tests/visual.spec.ts:3:1 › fictional screen gallery, privacy, targets and safe areas (13.7s)
+  ✓   7 [chromium] › tests/mobile.spec.ts:144:1 › transfer, fee, edit, undo and locked period rollback (2.5s)
+  ✓   8 [chromium] › tests/workflows.spec.ts:33:1 › migrate in place, fail atomically on storage error and reject tampered restore (3.5s)
+  ✓   9 [chromium] › tests/mobile.spec.ts:178:3 › Gmail simulation › mock Google consent and read-only alert to review (2.5s)
+  ✓  10 [chromium] › tests/workflows.spec.ts:94:1 › failed write retries only once, keypad, template, privacy, undo and two submits (2.9s)
+  ✓  12 [chromium] › tests/workflows.spec.ts:126:1 › long press wallet, keyboard reorder, persistent list and label (3.7s)
+  ✓  13 [chromium] › tests/workflows.spec.ts:158:1 › draft to history, day totals and retained filters, linked installment, recurring plans (3.0s)
+  ✓  14 [chromium] › tests/workflows.spec.ts:205:1 › filtered summary agrees with category line export and report masking clears the sheet (1.1s)
+  ✓  15 [chromium] › tests/workflows.spec.ts:228:3 › restricted OAuth simulation › partial sync and quota error preserve cursor, retry succeeds then revoke and forget (2.1s)
+  ✓  16 [chromium] › tests/workflows.spec.ts:285:1 › wallet pocket, local icon, grouping, keyboard focus return and hidden Home section (2.1s)
+  ✓  11 [webkit] › tests/mobile.spec.ts:14:1 › onboarding, demo, activity, nav, clean rendering and responsive layout (18.3s)
+  ✓  18 [webkit] › tests/mobile.spec.ts:53:1 › cash, verification, lock, backup, restore and offline reload (14.0s)
+  ✓  19 [webkit] › tests/mobile.spec.ts:97:1 › CSV, XLSX, review and safe repeat (12.6s)
+  ✓  17 [webkit] › tests/visual.spec.ts:3:1 › fictional screen gallery, privacy, targets and safe areas (33.9s)
+  ✓  20 [webkit] › tests/mobile.spec.ts:115:1 › unsupported and encrypted PDF text extraction (9.8s)
+  ✓  21 [webkit] › tests/workflows.spec.ts:33:1 › migrate in place, fail atomically on storage error and reject tampered restore (15.1s)
+  ✓  22 [webkit] › tests/mobile.spec.ts:130:1 › budget and report export (12.2s)
+  ✓  23 [webkit] › tests/workflows.spec.ts:94:1 › failed write retries only once, keypad, template, privacy, undo and two submits (10.7s)
+  ✓  24 [webkit] › tests/mobile.spec.ts:144:1 › transfer, fee, edit, undo and locked period rollback (12.5s)
+  ✓  25 [webkit] › tests/workflows.spec.ts:126:1 › long press wallet, keyboard reorder, persistent list and label (13.1s)
+  ✓  26 [webkit] › tests/mobile.spec.ts:178:3 › Gmail simulation › mock Google consent and read-only alert to review (10.0s)
+  ✓  27 [webkit] › tests/workflows.spec.ts:158:1 › draft to history, day totals and retained filters, linked installment, recurring plans (9.0s)
+  ✓  28 [webkit] › tests/workflows.spec.ts:205:1 › filtered summary agrees with category line export and report masking clears the sheet (6.2s)
+  ✓  29 [webkit] › tests/workflows.spec.ts:228:3 › restricted OAuth simulation › partial sync and quota error preserve cursor, retry succeeds then revoke and forget (8.0s)
+  ✓  30 [webkit] › tests/workflows.spec.ts:285:1 › wallet pocket, local icon, grouping, keyboard focus return and hidden Home section (10.1s)
+  30 passed (2.4m)
+
+found 0 vulnerabilities
+
+Performance in milliseconds {"size":10000,"preview":1769,"save":887,"load":912,"search":62,"add":1561}
+Performance in milliseconds {"size":50000,"preview":4020,"save":4462,"load":2106,"search":118,"add":4166}

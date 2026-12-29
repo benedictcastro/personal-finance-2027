@@ -1,0 +1,23 @@
+{
+  "fictional": true,
+  "currency": "PHP",
+  "closing_balance_minor": {
+    "MARIBANK": 2500235,
+    "GCASH": 260000,
+    "GOTYME": 775000,
+    "METROBANK": 2738500,
+    "CASH": 191500
+  },
+  "total_cash_minor": 6465235,
+  "income_minor": 1250235,
+  "expenses_minor": 170000,
+  "surplus_minor": 1080235,
+  "loan_liability_minor": 800000,
+  "net_worth_minor": 5665235,
+  "matched_transfers": 2,
+  "duplicate_evidence_records": 1,
+  "review_records": 1,
+  "rejected_records": 1,
+  "legitimate_identical_purchases": 2,
+  "reimport_change_minor": 0
+}

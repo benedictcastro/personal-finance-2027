@@ -1,0 +1,12 @@
+{
+  "currency": "PHP",
+  "date": "2027-01-01",
+  "fictional": true,
+  "accounts": {
+    "MARIBANK": 2000000,
+    "GCASH": 285000,
+    "GOTYME": 1000000,
+    "METROBANK": 1200000,
+    "CASH": 100000
+  }
+}

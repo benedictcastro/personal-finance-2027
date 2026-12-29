@@ -1,0 +1,10 @@
+node_modules
+dist
+*.zip
+.env*
+*.backup*
+*.pdf
+test-results
+playwright-report
+*.log
+.DS_Store

@@ -1,0 +1,22 @@
+{
+  "fictional": true,
+  "bills": [
+    {
+      "id": "BILL001",
+      "name": "Electricity",
+      "period": "2027-01",
+      "due": "2027-01-20",
+      "amountMinor": 125000,
+      "paidMinor": 125000,
+      "sourceId": "S09"
+    },
+    {
+      "id": "BILL002",
+      "name": "Internet",
+      "period": "2027-01",
+      "due": "2027-01-25",
+      "amountMinor": 99900,
+      "paidMinor": 0
+    }
+  ]
+}

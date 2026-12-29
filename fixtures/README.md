@@ -1,0 +1,4 @@
+# Fictional regression fixtures
+All amounts are integer centavos. These are normalized synthetic examples, not bank-provided schemas, email templates or official statements. No real financial data.
+
+Load opening balances, process source_records.csv in date/order, use expected_action and linked_source_id as test expectations (not as trusted live import input). S02 is additional evidence for S01. S03/S04 and S10/S11 are paired transfers, not income/expense. S07/S08 are distinct identical purchases. S13 refunds part of S07. S14 requires review and S15 is failed; neither enters finalized balances. S16–S18 create/reduce a liability and separately recognize interest expense. Use bills.json for payment matching; the failed payment does not settle Internet. Compare expected_results.json. Run a second import and assert no changes. Create additional fixtures for actual formats after acquiring redacted samples privately; do not infer layouts from this CSV.

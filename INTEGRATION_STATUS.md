@@ -1,4 +1,4 @@
-# Integration status · v2.0 preview
+# Integration status · v2.0
 
 | Capability | Implemented and tested locally | Remaining gate or fallback |
 |---|---|---|
@@ -11,7 +11,7 @@
 
 ## Upgrade boundaries
 
-This candidate has no production publication. The published URL above is the existing installation. For the new local build, see [verification results](QA_REPORT.md). No authorization or private evidence was used during development.
+Version 2 is published at the same URL as v1. See [verification results](QA_REPORT.md) and [upgrade instructions](MIGRATION.md). Tests used fictional records without access to private financial accounts.
 
 | Capability | Available in this build | Remaining checks |
 |---|---|---|

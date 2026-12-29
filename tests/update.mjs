@@ -22,7 +22,11 @@ const server = createServer(async (req, res) => {
     const relative = req.url.slice(base.length) || 'index.html'
     assert(/^(assets\/)?[\w.-]+$/.test(relative))
     const data = await readFile(files + '/' + relative)
-    res.writeHead(200, { 'content-type': types[extname(relative)] || 'application/octet-stream' })
+    res.writeHead(200, {
+      'content-type': types[extname(relative)] || 'application/octet-stream',
+      // Match the ten-minute browser cache lifetime on GitHub Pages.
+      'cache-control': 'public, max-age=600',
+    })
     res.end(data)
   } catch {
     res.writeHead(404)

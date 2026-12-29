@@ -1,4 +1,4 @@
-# Personal Finance 2027 · 2.0 review build
+# Personal Finance 2027 · 2.0
 
 [Current live installation](https://benedictcastro.github.io/personal-finance-2027/) · [Install on iPhone](#install-and-first-use) · [GitHub Actions](https://github.com/benedictcastro/personal-finance-2027/actions)
 
@@ -6,9 +6,9 @@ iPhone-first, single-user PHP ledger in Asia/Manila. Offline after installation.
 
 [User guide](USER_GUIDE.md) · [Connection status](INTEGRATION_STATUS.md) · [Shortcuts](SHORTCUTS.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Test results](QA_REPORT.md) · [Implementation](IMPLEMENTATION_PLAN.md)
 
-## Review this upgrade
+## Upgrading from v1
 
-This branch is a local preview. The live link above points to the currently published version. Read [migration and rollback](MIGRATION.md) before upgrading. The app checks and upgrades the encrypted vault on first successful unlock. Export a private recovery copy before unlocking. No owner vault or bank data is included.
+Version 2 uses the same installation and storage as v1. Close all app windows and reopen the existing installation online. If v1 still appears, allow the update to download and reopen the app again. Keep your website data. Read [migration and rollback](MIGRATION.md) before upgrading. The app checks and upgrades the encrypted vault on first successful unlock. Export a private recovery copy before unlocking. No owner vault or bank data is included.
 
 Use Node 24 with npm ci, npm run build and npm run preview. Open the local URL reported by Vite and choose Explore demo for an isolated fictional session. Use the verified dist folder only on trusted HTTPS hosting or localhost. Avoid sharing a preview origin with private records.
 
@@ -18,7 +18,7 @@ Use Node 24 with npm ci, npm run build and npm run preview. Open the local URL r
 - Plan combines bills, expected pay, subscriptions, goals, loans, cards, receivables, notes, forecasts and reports.
 - History offers date, wallet, category, source and status filters with a calendar and journal export.
 
-See [fictional screens](evidence/v2/) and [QA](QA_REPORT.md) for the verified scope. No automated push or rollout accompanies this package.
+See [fictional screens](evidence/v2/) and [QA](QA_REPORT.md) for the verified scope.
 
 ## Updating this installation
 

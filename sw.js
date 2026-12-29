@@ -1,7 +1,11 @@
 const prefix = 'finance:' + self.registration.scope
 const bucket = prefix + version
 const files = paths.map((p) => new URL(p, self.registration.scope).href)
-self.addEventListener('install', (e) => e.waitUntil(caches.open(bucket).then((c) => c.addAll(files))))
+self.addEventListener('install', (e) => {
+  // Pages may still have a fresh HTTP cache entry for the previous index.html.
+  const requests = files.map((url) => new Request(url, { cache: 'reload' }))
+  e.waitUntil(caches.open(bucket).then((c) => c.addAll(requests)))
+})
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     (async () => {

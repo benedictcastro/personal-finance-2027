@@ -1,6 +1,10 @@
 # Personal Finance 2027 v2.0 · local release review
 
-Base commit **8971820**, implementation commit **e67bbea**, local branch **upgrade/pf2027-v2**. Publication is held for owner review. This report concerns synthetic data and locally served production files. No access to a private installation, personal mailbox, live statements or real bank account was needed. [Recovery instructions](MIGRATION.md) apply before any upgrade.
+Base commit **8971820**, implementation commit **e67bbea**, local branch **upgrade/pf2027-v2**. This report concerns synthetic data and locally served production files. No access to a private installation, personal mailbox, live statements or real bank account was needed. [Recovery instructions](MIGRATION.md) apply before any upgrade.
+
+## Deployment check
+
+[GitHub Pages published v2](https://github.com/benedictcastro/personal-finance-2027/actions/runs/52534047507) at the original address. An additional upgrade test found that an existing browser could cache the v1 start page in the new offline installation. The local test reproduced the failure with the ten-minute HTTP cache lifetime used by Pages. After changing the installer to reload its files, the same test passed the v1 upgrade, balance comparison and offline unlock.
 
 ## Verification context
 

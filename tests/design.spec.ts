@@ -29,10 +29,17 @@ test('local wallet marks, privacy, no scenic requests, and small-screen grid', a
       nodes.map((el) => {
         const range = document.createRange()
         range.selectNodeContents(el.firstChild!)
-        return range.getClientRects().length
+        // Font fallback can produce several text fragments on a single line.
+        return {
+          name: el.firstChild?.textContent,
+          width: window.innerWidth,
+          height: range.getBoundingClientRect().height,
+          lineHeight: parseFloat(getComputedStyle(el).lineHeight),
+        }
       })
     )
-    expect(nameLines.every((n) => n === 1)).toBe(true)
+    for (const item of nameLines)
+      expect(item.height, JSON.stringify(item)).toBeLessThan(item.lineHeight * 1.5)
     expect(cells[0].y).toBe(cells[1].y)
     expect(cells[0].x).toBeLessThan(cells[1].x)
     expect(cells.some((c) => c.overflows)).toBe(false)

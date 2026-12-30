@@ -1,4 +1,4 @@
-const version="9d3321980f37f6d4286f2e9456729c9d87b17cd3fb7714da914b9b775188f5bd", paths=["./assets/files.worker-sFoaood1.js","./assets/index-ZgYcP_kU.css","./assets/index-fGJSfLYj.js","./assets/pdf-CZ00bket.js","./assets/pdf.worker.min-CIqJB0yW.mjs","./assets/records.worker-DHuftyDF.js","./icon-180.png","./icon-192.png","./icon-512.png","./index.html","./manifest.webmanifest","./terraces.webp"];
+const version="71e7a2e4e28bdc1491814123a439f98ab67d1ded945df9ea5e5eee8064c21205", paths=["./assets/files.worker-sFoaood1.js","./assets/index-D-YWsIEx.css","./assets/index-ciU4LsdY.js","./assets/pdf-CZ00bket.js","./assets/pdf.worker.min-CIqJB0yW.mjs","./assets/records.worker-BJEKiTCo.js","./icon-180.png","./icon-192.png","./icon-512.png","./icon.svg","./index.html","./logos/cash.svg","./logos/gcash.png","./logos/gotyme.png","./logos/maribank.png","./logos/metrobank.png","./manifest.webmanifest"];
 const prefix = 'finance:' + self.registration.scope
 const bucket = prefix + version
 const files = paths.map((p) => new URL(p, self.registration.scope).href)

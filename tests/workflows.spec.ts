@@ -300,7 +300,7 @@ test('wallet pocket, local icon, grouping, keyboard focus return and hidden Home
   await p.locator('[name="icon"]').setInputFiles('public/icon-180.png')
   await p.locator('[name="group"]').fill('Sinking funds')
   await pressButton('Save wallet')
-  await expect(p.locator('.face img')).toHaveCount(1)
+  await expect(p.locator('.face img[src^="data:image/"]')).toHaveCount(1)
   await pressButton('Group')
   await expect(p.getByRole('heading', { name: 'Sinking funds' })).toBeVisible()
   const pocket = p.getByRole('button', { name: /^Pocket sample Unverified/ })

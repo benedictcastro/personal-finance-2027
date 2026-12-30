@@ -1,3 +1,21 @@
+# Personal Finance 2027 v2.1 verification
+
+[Screen gallery](evidence/v2.1/) · [Upgrade and recovery](MIGRATION.md) · [CI history](https://github.com/benedictcastro/personal-finance-2027/actions)
+
+The design release builds on 3b3d1ad. Tests use fictional records, isolated storage and simulated mail consent. No owner vault, mailbox or bank login is needed.
+
+| Scope | Evidence |
+|---|---|
+| Wallet and privacy | Five local images decode in both browser engines. The grid keeps two columns and single-line default names at 320, 375, 390 and 430 CSS pixels. List, grouping, local image override, reorder persistence, keyboard focus, verification date and privacy are covered. |
+| Dashboard and navigation | Checked light and dark screenshots, abstract balance card, icon, month and privacy controls, stat tiles, module shortcuts and capsule navigation. Mobile tests check overflow, 44-pixel targets, simulated safe areas and enlarged text. |
+| Planning | Browser tests save twice-monthly utility dates and a weekly loan in an encrypted vault, reopen offline, and check pause, resume and reminder settings. Unit tests cover all four frequencies, leap days, distinct short-month dates, intervals, conflict handling, skips and allocation of partial payments. |
+| Regression protection | Tests cover older encrypted schemas, failed writes, tampered backups, restore, reconciliation locks, journal consistency, imports, exports, Gmail simulations, worker updates and offline restart. |
+| Device checks | Chromium and WebKit emulate mobile viewports on Linux. A physical iPhone, VoiceOver, real inbox consent, private account balances and Home Screen icon refresh require separate device checks. |
+
+Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npm run e2e` and `node tests/subpath.mjs`. To verify the warm upgrade, pass an earlier release's extracted dist directory to `node tests/update.mjs`. It recreates the Pages cache lifetime, uses an isolated synthetic encrypted vault, checks for the local wallet logo and compares the balance again offline.
+
+---
+
 # Personal Finance 2027 v2.0 · local release review
 
 Base commit **8971820**, implementation commit **e67bbea**, local branch **upgrade/pf2027-v2**. This report concerns synthetic data and locally served production files. No access to a private installation, personal mailbox, live statements or real bank account was needed. [Recovery instructions](MIGRATION.md) apply before any upgrade.

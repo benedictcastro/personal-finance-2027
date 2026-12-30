@@ -1,3 +1,11 @@
+# 2.1.0 · dashboard, wallets and schedules
+
+- Replaced scenic imagery with a green balance card, compact planning tiles, local wallet marks, a new app icon and a translucent navigation bar.
+- Added daily, weekly, twice-monthly and monthly schedules to bills, utilities, subscriptions, expense templates and debt plans. The calendar keeps dates distinct in February and preserves month-end anchors.
+- Added notes, source wallets, reminder controls and optional rolling bill dates. Scheduled items still require actual payments to be recorded.
+- Updated the encrypted ledger to schema 4. [Export a recovery copy before first unlock](MIGRATION.md). Existing custom schedules, ledger entries and loan terms are preserved.
+- Included [screens from fictional data](evidence/v2.1/) and [verification notes](QA_REPORT.md).
+
 # 2.0.0 · offline release
 
 - Based on 8971820, preserving the upstream authenticated GCash and Metrobank receipt filters.

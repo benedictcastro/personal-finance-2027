@@ -1,4 +1,4 @@
-# Integration status · v2.0
+# Integration status · v2.1
 
 | Capability | Implemented and tested locally | Remaining gate or fallback |
 |---|---|---|
@@ -15,7 +15,7 @@ Version 2 is published at the same URL as v1. See [verification results](QA_REPO
 
 | Capability | Available in this build | Remaining checks |
 |---|---|---|
-| Bank identity | Colored cards, initials and a cash glyph. Wallet options accept a local PNG, JPEG or WebP | Original icons need redistribution permission. Store listings alone do not establish permission |
+| Bank identity | Four institution icons and a cash symbol work offline. Wallet options accept a local PNG, JPEG or WebP | See [sources and trademark notices](THIRD_PARTY_NOTICES.md). The icons identify accounts and do not establish bank connectivity |
 | Receipt capture | Local manual entry with image attachment and local text PDF extraction | OCR for image receipts or scans is unavailable. No image is transmitted for recognition |
 | Dictation, calendar and notifications | Text drafts, in-app calendar and reminders | Device dictation depends on keyboard settings. No app microphone, calendar export, push or Siri integration |
 | History and reporting | Offline category, date, status, wallet and source filters, report summary and journal CSV | Check Files, print and assistive technologies on the target phone |

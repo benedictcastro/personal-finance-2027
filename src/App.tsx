@@ -21,7 +21,7 @@ import {
   ListChecks,
   SlidersHorizontal,
 } from 'lucide-react'
-import { Context, Menu, Sheet, Empty, Select, Choose, Field, form, type Panel } from './ui'
+import { Capsule, Context, Menu, Sheet, Empty, Select, Choose, Field, form, type Panel } from './ui'
 import { reverse, manila, money, stamp, walletName, type DB, check } from './domain'
 import { download, seal, type Session } from './vault'
 import { collect, connect, loadGIS, validateSettings } from './gmail'
@@ -329,7 +329,7 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
           end this session.
         </p>
       </details>
-      <p>Personal Finance 2027 · v2.0 · PHP · Manila</p>
+      <p>Personal Finance 2027 · v2.1 · PHP · Manila</p>
     </>
   )
   function panel(page: Panel) {
@@ -660,7 +660,7 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
         </aside>
       )}
       <nav aria-label="Main">
-        <div>
+        <Capsule>
           {tabs.map((t, i) => {
             const Icon = icons[i]
             return (
@@ -670,7 +670,7 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
               </button>
             )
           })}
-        </div>
+        </Capsule>
         <button className="add" aria-label="Add" disabled={hidden} onClick={() => tab('Add')}>
           <Plus size={30} />
         </button>

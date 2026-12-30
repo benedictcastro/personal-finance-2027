@@ -307,7 +307,7 @@ export const categories = [
   'Other',
 ]
 function Editor({ page, old }: { page: Panel; old?: Entry }) {
-  const { d, change, warn, today, hidden, busy, saved } = useApp()
+  const { d, change, warn, today, hidden, busy, saved, show } = useApp()
   const [operation] = useState(uid)
   const [draft, setDraft] = useState<Draft>()
   const [text, setText] = useState('')
@@ -330,7 +330,13 @@ function Editor({ page, old }: { page: Panel; old?: Entry }) {
   const initial =
     page.amount ?? old?.amount ?? s?.amount ?? (bill ? bill.amount - paid(d, bill.id) : undefined)
   const [amount, update] = useState(initial === undefined ? '' : decimal(initial))
-  const [category, select] = useState(old?.category || rule?.category || bill?.category || '')
+  const [category, select] = useState(
+    old?.category ||
+      rule?.category ||
+      bill?.category ||
+      d.debts.find((b) => b.id === page.debt && principalKinds[b.kind][1] === kind)?.category ||
+      ''
+  )
   const [refund, linkRefund] = useState(old?.refundOf || '')
   const wallet =
     chosen ||
@@ -502,6 +508,11 @@ function Editor({ page, old }: { page: Panel; old?: Entry }) {
               <button type="button" onClick={() => repeat(d.entries.find((e) => e.id === t.entry))}>
                 {t.name}
               </button>
+              {d.entries.some((e) => e.id === t.entry && e.kind === 'Expense' && !e.reversed) && (
+                <button type="button" onClick={() => show({ name: 'Recurring', id: t.entry })}>
+                  Schedule
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() =>

@@ -168,7 +168,7 @@ function Root() {
   const creating = !stored && !restore
   return (
     <main className="welcome">
-      <img className="art" src="./terraces.webp" alt="" />
+      <img className="art" src="./icon-180.png" alt="" />
       <section>
         <h1>
           Personal Finance <em>2027</em>
@@ -192,7 +192,7 @@ function Root() {
           <form key={String(restore)} onSubmit={start}>
             {stored && !restore && (
               <>
-                <small>Before the first v2 unlock, keep an encrypted copy for recovery.</small>
+                <small>Keep a private backup before unlocking after an update.</small>
                 <button
                   className="link"
                   type="button"

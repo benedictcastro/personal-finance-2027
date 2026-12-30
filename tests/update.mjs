@@ -1,4 +1,4 @@
-/* global navigator, process, console */
+/* global navigator, process, console, caches, location, URL */
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
@@ -10,17 +10,18 @@ const types = {
   '.mjs': 'text/javascript',
   '.html': 'text/html',
   '.css': 'text/css',
+  '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.webmanifest': 'application/manifest+json',
 }
 let files = process.argv[2]
-assert(files, 'Pass the path to a previously built v1 dist folder.')
+assert(files, 'Pass the path to a previously built v1 or v2.0 dist folder.')
 const server = createServer(async (req, res) => {
   try {
     assert(req.url.startsWith(base))
     const relative = req.url.slice(base.length) || 'index.html'
-    assert(/^(assets\/)?[\w.-]+$/.test(relative))
+    assert(/^((?:assets|logos)\/)?[\w.-]+$/.test(relative))
     const data = await readFile(files + '/' + relative)
     res.writeHead(200, {
       'content-type': types[extname(relative)] || 'application/octet-stream',
@@ -61,6 +62,12 @@ try {
   await page.waitForTimeout(600)
   await page.goto(url)
   await page.getByRole('button', { name: 'Export encrypted vault' }).waitFor()
+  await page.waitForFunction(async () => (await caches.keys()).length === 1)
+  assert(
+    await page.evaluate(
+      async () => !!(await caches.match(new URL('./logos/gcash.png', location.href).href))
+    )
+  )
   await page.getByLabel('Passphrase', { exact: true }).fill(pass)
   await page.getByRole('button', { name: 'Unlock' }).click()
   await page.getByRole('button', { name: 'Plan', exact: true }).waitFor()
@@ -71,7 +78,7 @@ try {
   await page.getByRole('button', { name: 'Unlock' }).click()
   await page.locator('.hero h1').waitFor()
   assert.equal(await page.locator('.hero h1').innerText(), '−₱12.34')
-  console.log('PASS same-scope v1 → v2 worker update and second offline unlock')
+  console.log('PASS same-scope upgrade to v2.1, logo cache and second offline unlock')
 } finally {
   await browser?.close()
   server.close()

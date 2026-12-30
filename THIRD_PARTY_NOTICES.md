@@ -1,8 +1,17 @@
 # Third-party notices
 
-## Wallet presentation in v2
+## Wallet marks in v2.1
 
-GCash, MariBank, GoTyme and Metrobank are names of their respective institutions. They identify user accounts only. No original bank icon, app listing artwork, third-party screenshot, mascot or certification mark ships with this build. Colored cards and plain text initials provide local placeholders. The cash symbol and interface glyphs use Lucide under the license below. Owner-selected icons stay in the private vault and require the owner's right to use them. No affiliation or endorsement is implied.
+The four institution marks identify wallets. They remain the property of their respective owners. No affiliation, live account connection or endorsement is implied. These marks are outside the open-source licenses below. Check brand terms before republishing or using the marks for other purposes. The app loads all four from its offline bundle. No account information is sent to the image sources.
+
+| Local file in public/logos | Source |
+|---|---|
+| maribank.png | [MariBank Philippines site icon](https://banking-aka-storage.maribank.ph/seabank/ph/cmps-website/page-resource/live/static/20261229/20_00_00__he7hil/ph/favicon-ph.png) |
+| gcash.png | [GCash site touch icon](https://cdn.prod.website-files.com/6385b55675a0bd614777a5c1/64265cd252f7516ad684940c_Webclip.png) |
+| gotyme.png | [GoTyme Bank site icon](https://www.gotyme.com.ph/static-assets/images/favicon.ico), 64-pixel frame converted to PNG |
+| metrobank.png | [Metrobank Philippines site icon](https://www.metrobank.com.ph/favicon.ico), served in PNG format |
+
+The cash symbol and app icon are original vector graphics. User-selected icons stay in the encrypted vault. The interface uses Lucide under the license below.
 
 ## Dependency register
 

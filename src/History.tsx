@@ -1,7 +1,7 @@
 import { useMemo, useState, useDeferredValue } from 'react'
 import { CalendarDays, List, Inbox, Download, SlidersHorizontal } from 'lucide-react'
 import { balance, day, decimal, delta, difference, kinds, total, walletName, type Entry } from './domain'
-import { Activity, Empty, Period, useApp } from './ui'
+import { Segmented, Activity, Empty, Period, useApp } from './ui'
 import { endMonth } from './planning'
 import { exportCSV } from './Plans'
 export function History({ wallet = '' }: { wallet?: string }) {
@@ -147,7 +147,7 @@ export function History({ wallet = '' }: { wallet?: string }) {
         onChange={(e) => set('query', e.target.value)}
       />
       <div className="section">
-        <div className="switch">
+        <Segmented label="History view">
           <button aria-pressed={!calendar} onClick={() => view(false)}>
             <List size={18} />
             List
@@ -156,7 +156,7 @@ export function History({ wallet = '' }: { wallet?: string }) {
             <CalendarDays size={18} />
             Calendar
           </button>
-        </div>
+        </Segmented>
         <button
           aria-label="Clear filters"
           onClick={() => {

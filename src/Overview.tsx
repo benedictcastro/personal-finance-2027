@@ -6,6 +6,9 @@ import {
   LayoutGrid,
   List,
   Settings,
+  Grip,
+  CircleCheck,
+  CircleDashed,
   Plus,
   Eye,
   Inbox,
@@ -35,7 +38,21 @@ import {
   type DB,
   names,
 } from './domain'
-import { Activity, Bank, Empty, Field, form, Menu, Period, See, Select, useApp } from './ui'
+import {
+  Segmented,
+  StatTile,
+  Card,
+  Activity,
+  Bank,
+  Empty,
+  Field,
+  form,
+  Menu,
+  Period,
+  See,
+  Select,
+  useApp,
+} from './ui'
 import { summarize, endMonth, projection, nextPay, countdown, salary } from './planning'
 import { base64 } from './vault'
 
@@ -101,7 +118,12 @@ function WalletCard({ w, mini = false }: { w: Wallet; mini?: boolean }) {
           <small>{w.parent ? 'Pocket' : w.type} · PHP</small>
         </span>
         <span className="value">
-          <small>{mini ? 'Recorded' : status}</small>
+          {!mini && (
+            <small title={status}>
+              {last ? <CircleCheck /> : <CircleDashed />}
+              {status}
+            </small>
+          )}
           <strong>{amount}</strong>
         </span>
       </button>
@@ -200,7 +222,10 @@ export function Wallets() {
       <header>
         <div className="grow">
           <h1>Wallet</h1>
-          <small>Accounts & balances</small>
+          <small>
+            <span className="dateIntro">Ledger through </span>
+            {today}
+          </small>
         </div>
         <button className="round" aria-label="Hide amounts" onClick={privacy}>
           <Eye />
@@ -225,18 +250,6 @@ export function Wallets() {
         </span>
         <ChevronRight size={18} />
       </button>
-      <Daily />
-      <div className="section">
-        <small>
-          Ledger through {today}
-          <br />
-          Verify with your statements.
-        </small>
-        <button onClick={() => show({ name: 'Needs review' })}>
-          <Inbox size={18} />
-          Review · {pending(d)}
-        </button>
-      </div>
       {!!owing.length && (
         <div className="chips">
           {['Cash & banks', 'Liabilities'].map((name, i) => (
@@ -259,9 +272,18 @@ export function Wallets() {
         </section>
       ) : (
         <>
-          <div className="section">
+          <div className="section walletTools">
             <h2>Accounts</h2>
             <button
+              className="inbox"
+              aria-label={'Review · ' + pending(d)}
+              onClick={() => show({ name: 'Needs review' })}
+            >
+              <Inbox size={18} />
+              {pending(d)}
+            </button>
+            <button
+              className="groupToggle"
               aria-pressed={!!grouped}
               onClick={() =>
                 void change('Grouping', (x) => {
@@ -271,7 +293,7 @@ export function Wallets() {
             >
               Group
             </button>
-            <div className="switch">
+            <Segmented label="Wallet layout">
               {(['grid', 'list'] as const).map((v, i) => (
                 <button
                   key={v}
@@ -286,7 +308,7 @@ export function Wallets() {
                   {i ? <List size={19} /> : <LayoutGrid size={19} />}
                 </button>
               ))}
-            </div>
+            </Segmented>
           </div>
           {groups.map((g) => (
             <section key={g}>
@@ -300,10 +322,11 @@ export function Wallets() {
               </div>
             </section>
           ))}
-          <p>
-            Hold a card to reorder or use its menu. Initials stand in for bank icons. You can choose your
-            own local images.
-          </p>
+          <small className="hold">
+            <Grip size={16} />
+            Hold a card to reorder or use its menu.
+          </small>
+          {!!d.entries.length && <Daily />}
           {!d.entries.length && (
             <Menu
               title="Set an opening balance"
@@ -435,6 +458,53 @@ export function WalletMenu({ id }: { id: string }) {
 }
 const actions = ['Budgets', 'Bills', 'Savings', 'Debts & cards', 'Reports', 'Needs review']
 const icons = [ChartPie, Receipt, Goal, HandCoins, ChartColumn, Inbox]
+function FundsHero({
+  cash,
+  income,
+  expense,
+  count,
+}: {
+  cash: number
+  income: number
+  expense: number
+  count: number
+}) {
+  const { fmt, show } = useApp()
+  return (
+    <section className="hero">
+      <div className="spread">
+        <strong>Recorded funds</strong>
+        <Period />
+      </div>
+      <h1>{fmt(cash)}</h1>
+      <div className="cols">
+        <div>
+          Income
+          <b>
+            <ArrowDownLeft color="#a8e7ae" />
+            {fmt(income)}
+          </b>
+        </div>
+        <div>
+          Expenses
+          <b>
+            <ArrowUpRight color="#ffb067" />
+            {fmt(expense)}
+          </b>
+        </div>
+      </div>
+      <div className="health">
+        <button onClick={() => show({ name: 'Reports' })}>
+          <ChartColumn size={17} />
+          View reports <ChevronRight size={15} />
+        </button>
+        <button onClick={() => show({ name: 'Needs review' })}>
+          <Inbox size={17} /> Needs review · {count}
+        </button>
+      </div>
+    </section>
+  )
+}
 export function Home({ status, sync }: { status: string; sync: string }) {
   const { d, fmt, today, period, tab, show, demo } = useApp()
   const month = report(d, period + '-01', endMonth(period)),
@@ -452,6 +522,7 @@ export function Home({ status, sync }: { status: string; sync: string }) {
     .at(-1)
   const hour = demo ? 9 : new Date(Date.now() + 28800000).getUTCHours()
   const count = pending(d)
+  const upcoming = r.payments.filter((p) => p.remind)
   return (
     <>
       <header>
@@ -470,37 +541,7 @@ export function Home({ status, sync }: { status: string; sync: string }) {
           <Settings size={22} />
         </button>
       </header>
-      <section className="hero">
-        <div className="spread">
-          <strong>Recorded funds</strong>
-          <Period />
-        </div>
-        <h1>{fmt(r.cash)}</h1>
-        <div className="cols">
-          <div>
-            Income
-            <b>
-              <ArrowDownLeft color="#a8e7ae" />
-              {fmt(month.income)}
-            </b>
-          </div>
-          <div>
-            Expenses
-            <b>
-              <ArrowUpRight color="#ffb067" />
-              {fmt(month.expense)}
-            </b>
-          </div>
-        </div>
-        <div className="health">
-          <button onClick={() => show({ name: 'Reports' })}>
-            View reports <ChevronRight size={15} />
-          </button>
-          <button onClick={() => show({ name: 'Needs review' })}>
-            <Inbox size={17} /> Needs review · {count}
-          </button>
-        </div>
-      </section>
+      <FundsHero cash={r.cash} income={month.income} expense={month.expense} count={count} />
       {!d.entries.length && (
         <Menu
           title="Set opening balances"
@@ -509,22 +550,27 @@ export function Home({ status, sync }: { status: string; sync: string }) {
         />
       )}
       <div className="tiles">
-        <button onClick={() => show({ name: 'Forecast' })}>
-          <ShieldCheck /> Safe to spend<strong>{d.entries.length ? fmt(r.safe) : 'Not set'}</strong>
-          <small>
-            Through{' '}
-            {new Date(horizon + 'T00:00Z').toLocaleDateString('en', {
+        <StatTile
+          label="Safe to spend"
+          icon={<ShieldCheck />}
+          action={() => show({ name: 'Forecast' })}
+          value={d.entries.length ? fmt(r.safe) : 'Not set'}
+          hint={
+            'Through ' +
+            new Date(horizon + 'T00:00Z').toLocaleDateString('en', {
               month: 'short',
               day: 'numeric',
               timeZone: 'UTC',
-            })}
-          </small>
-        </button>
-        <button onClick={() => show({ name: 'Payday' })}>
-          <CalendarDays />
-          Next payday<strong>{pay ? fmt(pay.amount - salary(d, pay, today)) : 'Set payday'}</strong>
-          <small>{pay ? countdown(today, pay.date) + ' · expected' : 'Plan your income'}</small>
-        </button>
+            })
+          }
+        />
+        <StatTile
+          label="Next payday"
+          icon={<CalendarDays />}
+          action={() => show({ name: 'Payday' })}
+          value={pay ? fmt(pay.amount - salary(d, pay, today)) : 'Set payday'}
+          hint={pay ? countdown(today, pay.date) + ' · expected' : 'Plan your income'}
+        />
       </div>
       {(d.settings.order || widgets)
         .filter((w) => (d.settings.widgets || widgets).includes(w))
@@ -545,14 +591,14 @@ export function Home({ status, sync }: { status: string; sync: string }) {
             ) : w === 'Wallets' ? (
               <>
                 <See title="Wallets" action={() => tab('Wallet')} />
-                <div className="accounts mini">
+                <Card className="accounts mini">
                   {d.wallets
                     .filter((w) => !w.archived)
                     .slice(0, 2)
                     .map((w) => (
                       <WalletCard key={w.id} w={w} mini />
                     ))}
-                </div>
+                </Card>
               </>
             ) : w === 'Spending' ? (
               <>
@@ -563,8 +609,8 @@ export function Home({ status, sync }: { status: string; sync: string }) {
               <>
                 <See title="Upcoming" action={() => tab('Plan')} />
                 <section className="card">
-                  {r.payments.length ? (
-                    r.payments
+                  {upcoming.length ? (
+                    upcoming
                       .slice(0, 3)
                       .map((p, i) => (
                         <Menu
@@ -576,7 +622,7 @@ export function Home({ status, sync }: { status: string; sync: string }) {
                         />
                       ))
                   ) : (
-                    <Empty>No outstanding payments through {horizon}.</Empty>
+                    <Empty>No reminders through {horizon}.</Empty>
                   )}
                 </section>
               </>

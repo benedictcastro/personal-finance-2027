@@ -1,3 +1,5 @@
+import { frequencies, frequencyOf, occurrence } from './dates'
+export { addDays, addMonths } from './dates'
 import { z } from 'zod'
 
 export const uid = () => crypto.randomUUID() as string
@@ -157,7 +159,18 @@ const statement = z.strictObject({
   batch: str.optional(),
   created: id,
 })
+const recurrence = {
+  frequency: z.enum(frequencies).optional(),
+  daysOfMonth: z.tuple([amount.max(31), amount.max(31)]).optional(),
+  notes: str.optional(),
+  reminders: z.boolean().optional(),
+}
 const series = z.strictObject({
+  ...recurrence,
+  firstDue: date.optional(),
+  rolling: z.boolean().optional(),
+  resumeFrom: date.optional(),
+  conflict: date.optional(),
   id,
   name: id,
   category: str,
@@ -172,6 +185,11 @@ const series = z.strictObject({
   paused: date.optional(),
 })
 const debt = z.strictObject({
+  ...recurrence,
+  start: date.optional(),
+  wallet: str.optional(),
+  category: str.optional(),
+  paused: date.optional(),
   id,
   name: id,
   kind: z.enum(['Loan', 'Card', 'Receivable']),
@@ -185,7 +203,7 @@ const debt = z.strictObject({
   fee: number.nonnegative(),
 })
 const schema = z.strictObject({
-  version: z.literal(3),
+  version: z.literal(4),
   series: series.array(),
   debts: debt.array(),
   notes: z.array(z.strictObject({ id, text: id, date })),
@@ -228,7 +246,7 @@ export type Plan = z.infer<typeof plan>
 export const names = ['MariBank', 'GCash', 'GoTyme', 'Metrobank', 'Cash']
 export function blank(): DB {
   return {
-    version: 3,
+    version: 4,
     series: [],
     debts: [],
     categories: [],
@@ -268,6 +286,15 @@ export function migrate(value: unknown): DB {
   }
   if (value && typeof value === 'object' && 'version' in value && value.version === 2) {
     value = { series: [], debts: [], categories: [], notes: [], templates: [], ...value, version: 3 }
+  }
+  if (value && typeof value === 'object' && 'version' in value && value.version === 3) {
+    const old = schema.extend({ version: z.literal(3) }).parse(value)
+    value = {
+      ...old,
+      version: 4,
+      series: old.series.map((s) => ({ ...s, frequency: frequencyOf(s) })),
+      debts: old.debts.map((b) => ({ ...b, frequency: 'monthly' })),
+    }
   }
   const d = schema.parse(value)
   validate(d)
@@ -391,14 +418,6 @@ export function principal(d: DB, debt: Debt, end = '9999-12-31') {
     }
   return { issued, repaid, open: issued - repaid }
 }
-export const addDays = (day: string, n: number) =>
-  new Date(Date.parse(day) + 86400000 * n).toISOString().slice(0, 10)
-export function addMonths(anchor: string, n: number) {
-  const dt = new Date(anchor + 'T00:00:00Z')
-  const first = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + n, 1)
-  const last = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + n + 1, 0)).getUTCDate()
-  return new Date(first + (Math.min(dt.getUTCDate(), last) - 1) * 86400000).toISOString().slice(0, 10)
-}
 export function installments(d: DB, b: Debt, asOf = '9999-12-31') {
   const { issued, repaid } = principal(d, b, asOf)
   let left = issued,
@@ -412,7 +431,7 @@ export function installments(d: DB, b: Debt, asOf = '9999-12-31') {
     covered = Math.max(0, covered - scheduled)
     if (remaining)
       rows.push({
-        date: addMonths(b.due, i),
+        date: occurrence(b, b.due, i),
         principal: remaining,
         amount: total([remaining, b.fee, b.interest]),
         debt: b,
@@ -535,9 +554,23 @@ export function validate(d: DB) {
   const bills = new Map(d.bills.map((b) => [b.id, b]))
   const refunds = new Map<string, number>()
   for (const template of d.templates) check(tx.has(template.entry), 'Missing template entry.')
-  for (const item of d.series)
-    check(item.until >= item.start && (!item.wallet || wallets.has(item.wallet)), 'Invalid schedule.')
+  for (const item of d.series) {
+    const first = item.firstDue ?? item.start
+    check(
+      first >= item.start &&
+        item.until >= occurrence(item, first, 0) &&
+        (!item.wallet || wallets.has(item.wallet)),
+      'Check the start, first due date, end and wallet.'
+    )
+  }
   for (const item of d.debts) {
+    check(
+      item.frequency !== 'interval' &&
+        (!item.start || item.due >= item.start) &&
+        (!item.wallet || wallets.has(item.wallet)),
+      'Check the payment dates and wallet.'
+    )
+    occurrence(item, item.due, 0)
     const sums = principal(d, item)
     check(sums.open >= 0, 'Payment exceeds linked principal. Check previous payments.')
     let current = 0

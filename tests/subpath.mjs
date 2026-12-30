@@ -10,6 +10,7 @@ const types = {
   '.mjs': 'text/javascript',
   '.html': 'text/html',
   '.css': 'text/css',
+  '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.webmanifest': 'application/manifest+json',
@@ -18,7 +19,7 @@ const server = createServer(async (req, res) => {
   try {
     assert(req.url.startsWith(base))
     const relative = req.url.slice(base.length) || 'index.html'
-    assert(/^(assets\/)?[\w.-]+$/.test(relative))
+    assert(/^((?:assets|logos)\/)?[\w.-]+$/.test(relative))
     const data = await readFile('dist/' + relative)
     res.writeHead(200, { 'content-type': types[extname(relative)] || 'application/octet-stream' })
     res.end(data)

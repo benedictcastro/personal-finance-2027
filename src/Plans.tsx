@@ -1,3 +1,5 @@
+import { Frequency, Timing, rule, saveSeries, rhythmLabel } from './Recurrence'
+import { occurrence } from './dates'
 import { useState } from 'react'
 import {
   PiggyBank,
@@ -26,8 +28,6 @@ import {
   principal,
   principalKinds,
   installments,
-  addMonths,
-  addDays,
   uid,
   walletName,
   type DB,
@@ -98,7 +98,7 @@ export function exportCSV(d: DB, name: string, period?: string) {
 }
 export function Insights() {
   const { d, period, fmt, show, today } = useApp()
-  const payday = nextPay(d, today),
+  const payday = nextPay(d, today, true),
     r = projection(d, today, endMonth(today.slice(0, 7)))
   const items = [
     [
@@ -157,16 +157,21 @@ export function Insights() {
             action={() => show({ name: 'Payday' })}
           />
         )}
-        {r.payments.slice(0, 3).map((p, i) => (
-          <Menu
-            key={i}
-            title={p.name}
-            sub={p.date + ' · ' + countdown(today, p.date)}
-            end={fmt(p.amount)}
-            action={() => show({ name: p.route })}
-          />
-        ))}
-        {!payday && !r.payments.length && <Empty>No upcoming payments this month.</Empty>}
+        {r.payments
+          .filter((p) => p.remind)
+          .slice(0, 3)
+          .map((p, i) => (
+            <Menu
+              key={i}
+              title={p.name}
+              sub={p.date + ' · ' + countdown(today, p.date)}
+              end={fmt(p.amount)}
+              action={() => show({ name: p.route })}
+            />
+          ))}
+        {!payday && !r.payments.some((p) => p.remind) && (
+          <Empty>No upcoming reminders this month.</Empty>
+        )}
       </div>
       <h3>Manage</h3>
       <section className="card">
@@ -189,6 +194,7 @@ export function Insights() {
 }
 export function PlanPanel({ p }: { p: Panel }) {
   const { d, show, change, today, fmt, period, hidden } = useApp()
+  const [frequency, setFrequency] = useState('once')
   const [cycle, setCycle] = useState('Monthly')
   const [date, setDate] = useState(period + '-01')
   const [editing, edit] = useState<Plan>()
@@ -196,7 +202,7 @@ export function PlanPanel({ p }: { p: Panel }) {
   const monthEnd = endMonth(period)
   if (p.name === 'Forecast') return <Forecast />
   if (p.name === 'Notes') return <Notes />
-  if (p.name === 'Recurring') return <Recurring />
+  if (p.name === 'Recurring') return <Recurring template={p.id} />
   if (['Receivables', 'Debts & cards'].includes(p.name))
     return <Debts receivables={p.name === 'Receivables'} />
   const isBudget = p.name === 'Budgets'
@@ -209,7 +215,7 @@ export function PlanPanel({ p }: { p: Panel }) {
     .slice()
     .sort((a, b) => a.end.localeCompare(b.end))
   const note = bill
-    ? 'Add one bill per period. A due date alone never moves money.'
+    ? 'Schedule bills, utilities or subscriptions. Record payments separately.'
     : goal
       ? 'Reserve part of a wallet without moving it. Release funds before paying bills.'
       : pay
@@ -320,7 +326,7 @@ export function PlanPanel({ p }: { p: Panel }) {
               </p>
             )}
             {bill && left > 0 && (
-              <button onClick={() => show({ name: 'Record payment', bill: b.id })}>
+              <button onClick={() => show({ name: 'Record payment', bill: b.id, wallet: b.wallet })}>
                 Record payment
               </button>
             )}
@@ -366,6 +372,7 @@ export function PlanPanel({ p }: { p: Panel }) {
             e.preventDefault()
             const f = form(e.currentTarget)
             void change('Saved ' + p.name, (x) => {
+              if (bill && frequency !== 'once') return saveSeries(x, f, today)
               const start = goal ? today : f('date')
               const end =
                 goal || pay || bill || cycle === 'Payday' || cycle === 'Custom'
@@ -425,7 +432,10 @@ export function PlanPanel({ p }: { p: Panel }) {
           }}
         >
           <Field name="name" label={bill ? 'Provider' : 'Name'} value={editing?.name} required />
-          {bill && <Field name="period" type="month" label="Billing period" value={period} required />}
+          {bill && <Frequency once value={frequency} onChange={setFrequency} />}
+          {bill && frequency === 'once' && (
+            <Field name="period" type="month" label="Billing period" value={period} required />
+          )}
           {!bill && !goal && !pay && (
             <Select
               label="Cycle"
@@ -479,23 +489,39 @@ export function PlanPanel({ p }: { p: Panel }) {
             value={editing ? decimal(editing.amount) : ''}
             required
           />
-          {!goal && (
-            <Field name="date" type="date" label="Start date" value={date} onChange={setDate} required />
-          )}
-          {(bill || goal || pay || cycle === 'Payday' || cycle === 'Custom') && (
-            <Field
-              name="end"
-              label={bill ? 'Due date' : goal ? 'Target date' : 'End date'}
-              type="date"
-              value={editing?.end || monthEnd}
-              required
-            />
-          )}
-          {bill && (
-            <label className="check">
-              <input type="checkbox" name="accrue" />
-              Recognize expense at start date (accrual)
-            </label>
+          {bill && frequency !== 'once' ? (
+            <>
+              <Choose label="Pay from" optional value="" />
+              <Timing frequency={frequency} today={today} />
+            </>
+          ) : (
+            <>
+              {!goal && (
+                <Field
+                  name="date"
+                  type="date"
+                  label="Start date"
+                  value={date}
+                  onChange={setDate}
+                  required
+                />
+              )}
+              {(bill || goal || pay || cycle === 'Payday' || cycle === 'Custom') && (
+                <Field
+                  name="end"
+                  label={bill ? 'Due date' : goal ? 'Target date' : 'End date'}
+                  type="date"
+                  value={editing?.end || monthEnd}
+                  required
+                />
+              )}
+              {bill && (
+                <label className="check">
+                  <input type="checkbox" name="accrue" />
+                  Recognize expense at start date (accrual)
+                </label>
+              )}
+            </>
           )}
           <button className="primary">Save plan</button>
         </form>
@@ -590,76 +616,114 @@ function Notes() {
     </>
   )
 }
-function Recurring() {
+function Recurring({ template }: { template?: string }) {
   const { d, change, today, fmt, show } = useApp()
   const [isPay, set] = useState(false),
-    [repeat, cycle] = useState('Monthly')
+    [repeat, cycle] = useState('monthly')
+  const entry = d.entries.find((e) => e.id === template && e.kind === 'Expense')
+  const [source, chooseSource] = useState(entry ? 'Recurring expense' : 'Bill or subscription')
+  const templates = d.templates.filter((t) =>
+    d.entries.some((e) => e.id === t.entry && e.kind === 'Expense' && !e.reversed)
+  )
+  const [selected, pick] = useState(entry?.id || '')
+  const preset = d.entries.find((e) => e.id === selected)
   return (
     <>
-      <p>
-        Schedules only create reminders. Confirm actual payments and deposits separately. Select a month
-        in Bills or Payday to skip or change individual occurrences.
-      </p>
+      <p>Planned dates never move money. Manage individual dates in Bills or Payday.</p>
       {d.series.map((s) => (
         <section key={s.id} className="plan">
           <Menu
             title={s.name}
             sub={
-              s.start +
-              ' to ' +
-              s.until +
-              ' · Every ' +
-              s.step +
-              ' ' +
-              s.unit +
-              (s.paused ? ' · Paused' : '')
+              <>
+                {rhythmLabel(s)} · {s.paused ? 'Paused' : 'Active'}
+                <br />
+                {s.start}
+                {!s.rolling ? ' to ' + s.until : ' · Ongoing'}
+                {s.wallet ? ' · ' + walletName(d, s.wallet) : ''}
+                {!s.paused && (
+                  <small>
+                    Next due ·{' '}
+                    {d[s.kind]
+                      .filter(
+                        (b) =>
+                          b.series === s.id &&
+                          !b.skipped &&
+                          b.date >= today &&
+                          (s.kind === 'pay' ? salary(d, b) : paid(d, b.id)) < b.amount
+                      )
+                      .map((b) => b.date)
+                      .sort()[0] || 'None scheduled'}
+                  </small>
+                )}
+                {s.conflict && <small>Overlap on {s.conflict}. Check that date before resuming.</small>}
+                {s.notes && <small>{s.notes}</small>}
+                {s.reminders === false && <small>Reminders off</small>}
+              </>
             }
             end={fmt(s.amount)}
             action={() => show({ name: s.kind === 'pay' ? 'Payday' : 'Bills' })}
           />
-          <button
-            onClick={() =>
-              void change(s.paused ? 'Resumed schedule' : 'Paused schedule', (x) => {
-                const item = x.series.find((y) => y.id === s.id)!
-                if (s.paused) {
-                  delete item.paused
-                  generate(x, item)
-                } else {
-                  item.paused = today
-                  x[s.kind] = x[s.kind].filter(
-                    (p) =>
-                      p.series !== s.id ||
-                      p.end < today ||
-                      p.skipped ||
-                      !!(s.kind === 'pay' ? salary(x, p) : paid(x, p.id)) ||
-                      x.entries.some((t) => t.bill === p.id)
-                  )
-                }
-              })
-            }
-          >
-            {s.paused ? 'Resume' : 'Pause'}
-          </button>
-          <button
-            onClick={() => {
-              const amount = prompt('Amount for future unpaid dates', decimal(s.amount))
-              if (amount)
-                void change('Edited future schedule', (x) => {
-                  const value = cents(amount)
-                  x.series.find((y) => y.id === s.id)!.amount = value
-                  for (const p of x[s.kind])
-                    if (
-                      p.series === s.id &&
-                      p.date >= today &&
-                      !p.skipped &&
-                      !(s.kind === 'pay' ? salary(x, p) : paid(x, p.id))
+          <div className="chips">
+            <button
+              onClick={() =>
+                void change(s.paused ? 'Resumed schedule' : 'Paused schedule', (x) => {
+                  const item = x.series.find((y) => y.id === s.id)!
+                  if (s.paused) {
+                    delete item.paused
+                    delete item.conflict
+                    item.resumeFrom = today
+                    generate(x, item, today)
+                  } else {
+                    item.paused = today
+                    x[s.kind] = x[s.kind].filter(
+                      (p) =>
+                        p.series !== s.id ||
+                        p.end < today ||
+                        p.skipped ||
+                        !!(s.kind === 'pay' ? salary(x, p) : paid(x, p.id)) ||
+                        x.entries.some((t) => t.bill === p.id)
                     )
-                      p.amount = value
+                  }
                 })
-            }}
-          >
-            Edit future
-          </button>
+              }
+            >
+              {s.paused ? 'Resume' : 'Pause'}
+            </button>
+            <button
+              onClick={() => {
+                const amount = prompt('Amount for future unpaid dates', decimal(s.amount))
+                if (amount)
+                  void change('Edited future schedule', (x) => {
+                    const value = cents(amount)
+                    x.series.find((y) => y.id === s.id)!.amount = value
+                    for (const p of x[s.kind])
+                      if (
+                        p.series === s.id &&
+                        p.date >= today &&
+                        !p.skipped &&
+                        !(s.kind === 'pay' ? salary(x, p) : paid(x, p.id))
+                      )
+                        p.amount = value
+                  })
+              }}
+            >
+              Edit future
+            </button>
+            <button
+              onClick={() =>
+                void change(
+                  'Schedule reminders',
+                  (x) => {
+                    x.series.find((y) => y.id === s.id)!.reminders = s.reminders === false
+                  },
+                  true
+                )
+              }
+            >
+              {s.reminders === false ? 'Enable reminders' : 'Mute reminders'}
+            </button>
+          </div>
         </section>
       ))}
       <h3>New schedule</h3>
@@ -667,60 +731,64 @@ function Recurring() {
         onSubmit={(e) => {
           e.preventDefault()
           const f = form(e.currentTarget)
-          void change('Recurring plan', (x) => {
-            const s: DB['series'][number] = {
-              id: uid(),
-              kind: isPay ? 'pay' : 'bills',
-              wallet: f('wallet'),
-              name: f('name'),
-              amount: cents(f('amount')),
-              category: f('category'),
-              start: f('start'),
-              until: f('until'),
-              unit: repeat === 'Weekly' || repeat === 'Custom days' ? 'days' : 'months',
-              step:
-                repeat === 'Weekly'
-                  ? 7
-                  : repeat === 'Yearly'
-                    ? 12
-                    : repeat === 'Quarterly'
-                      ? 3
-                      : repeat.startsWith('Custom')
-                        ? Number(f('step'))
-                        : 1,
-            }
-            check(s.name && s.category, 'Enter a name and category.')
-            x.series.push(s)
-            generate(x, s)
-          })
+          void change('Recurring plan', (x) => saveSeries(x, f, today, isPay))
         }}
       >
         <Select
           name="type"
           label="Schedule"
-          items={['Bill or subscription', 'Payday']}
-          onChange={(v) => set(v === 'Payday')}
+          items={['Bill or subscription', 'Utility', 'Recurring expense', 'Payday']}
+          value={source}
+          onChange={(v) => {
+            set(v === 'Payday')
+            chooseSource(v)
+            pick('')
+          }}
         />
-        <Field name="name" label="Name" required />
-        <Field
-          name="category"
-          key={String(isPay)}
-          label="Category"
-          value={isPay ? 'Salary' : 'Subscriptions'}
-          required
-        />
-        {isPay && <Choose value="METROBANK" />}
-        <Field name="amount" type="money" label={isPay ? 'Expected net' : 'Amount'} required />
-        <Select
-          name="cycle"
-          label="Repeat"
-          value={repeat}
-          items={['Weekly', 'Monthly', 'Quarterly', 'Yearly', 'Custom days', 'Custom months']}
-          onChange={cycle}
-        />
-        {repeat.startsWith('Custom') && <Field name="step" type="number" label="Interval" required />}
-        <Field name="start" type="date" label="First scheduled date" value={today} required />
-        <Field name="until" label="Repeat through" type="date" value={addMonths(today, 12)} required />
+        {!isPay && !!templates.length && (
+          <Select
+            name="template"
+            label="Use expense template"
+            value={selected}
+            onChange={pick}
+            items={[
+              ['', 'Start with blank fields'],
+              ...templates.map((t) => [t.entry, t.name] as [string, string]),
+            ]}
+          />
+        )}
+        <div key={source + selected}>
+          <Field name="name" label="Name" value={preset?.merchant || preset?.category} required />
+          <Field
+            name="category"
+            label="Category"
+            value={
+              preset?.category ||
+              (isPay
+                ? 'Salary'
+                : source === 'Utility'
+                  ? 'Utilities'
+                  : source === 'Recurring expense'
+                    ? 'Other'
+                    : 'Subscriptions')
+            }
+            required
+          />
+          <Choose
+            label={isPay ? 'Wallet' : 'Pay from'}
+            value={preset?.wallet || (isPay ? 'METROBANK' : '')}
+            optional={!isPay}
+          />
+          <Field
+            name="amount"
+            type="money"
+            label={isPay ? 'Expected net' : 'Amount'}
+            value={preset ? decimal(preset.amount) : ''}
+            required
+          />
+        </div>
+        <Frequency value={repeat} advanced onChange={cycle} />
+        <Timing frequency={repeat} today={today} firstLabel="First scheduled date" />
         <button className="primary">Create schedule</button>
       </form>
     </>
@@ -729,23 +797,29 @@ function Recurring() {
 function Debts({ receivables }: { receivables: boolean }) {
   const { d, change, fmt, today, show } = useApp(),
     [kind, choose] = useState(receivables ? 'Receivable' : 'Loan')
+  const [frequency, setFrequency] = useState('monthly')
   const ledger = report(d, '', today)
   const records = d.debts.filter((b) => (b.kind === 'Receivable') === receivables)
   return (
     <>
-      <p>
+      <div className="debtSummary">
+        {Object.entries(
+          receivables
+            ? { Receivables: ledger.trial.Receivable || 0 }
+            : { Loans: -(ledger.trial.Loans || 0), Cards: -(ledger.trial.Cards || 0) }
+        ).map(([k, n]) => (
+          <div key={k}>
+            <small>{k} · all records</small>
+            <strong>{fmt(n)}</strong>
+          </div>
+        ))}
+      </div>
+      <p className="hint">
         {receivables
-          ? 'Lending and collections change principal only.'
-          : 'Record a card purchase in full once. Pay principal separately from interest and fees. Installments are estimates until recorded.'}{' '}
-        Schedules do not post money.
+          ? 'Collections reduce principal.'
+          : 'Record purchases once. Pay principal separately from interest and fees.'}{' '}
+        Schedules never move money.
       </p>
-      {Object.entries(
-        receivables
-          ? { Receivables: ledger.trial.Receivable || 0 }
-          : { Loans: -(ledger.trial.Loans || 0), Cards: -(ledger.trial.Cards || 0) }
-      ).map(([k, n]) => (
-        <Menu key={k} title={k + ' · all records'} end={fmt(n)} />
-      ))}
       {records.map((b) => {
         const [issue, pay] = principalKinds[b.kind],
           v = principal(d, b, today),
@@ -757,6 +831,15 @@ function Debts({ receivables }: { receivables: boolean }) {
               sub={b.kind + ' · ' + fmt(v.repaid) + ' paid of ' + fmt(v.issued)}
               end={fmt(v.open)}
             />
+            <small>
+              {rhythmLabel(b)} · {b.paused ? 'Paused' : 'Active'} ·{' '}
+              {b.reminders === false ? 'Reminders off' : 'Reminders on'}
+            </small>
+            <small>
+              Next due · {rows[0]?.date || (v.issued ? 'Paid' : occurrence(b, b.due, 0))}{' '}
+              {b.wallet ? ' · ' + walletName(d, b.wallet) : ''}
+            </small>
+            {b.notes && <small>{b.notes}</small>}
             {b.limit && (
               <small>
                 Limit {fmt(b.limit)} · Available {fmt(b.limit - v.open)}
@@ -772,7 +855,13 @@ function Debts({ receivables }: { receivables: boolean }) {
               {!!v.open && (
                 <button
                   onClick={() =>
-                    show({ name: 'Add', kind: pay, debt: b.id, amount: rows[0]?.principal })
+                    show({
+                      name: 'Add',
+                      kind: pay,
+                      debt: b.id,
+                      wallet: b.wallet,
+                      amount: rows[0]?.principal,
+                    })
                   }
                 >
                   {pay}
@@ -781,6 +870,35 @@ function Debts({ receivables }: { receivables: boolean }) {
             </div>
             <details>
               <summary>Payment schedule · {rows.length}</summary>
+              <small>Pausing reminders keeps principal and payment estimates in your forecast.</small>
+              <div className="chips">
+                <button
+                  onClick={() =>
+                    void change(
+                      'Schedule status',
+                      (x) => {
+                        x.debts.find((item) => item.id === b.id)!.paused = b.paused ? undefined : today
+                      },
+                      true
+                    )
+                  }
+                >
+                  {b.paused ? 'Resume' : 'Pause'}
+                </button>
+                <button
+                  onClick={() =>
+                    void change(
+                      'Debt reminders',
+                      (x) => {
+                        x.debts.find((item) => item.id === b.id)!.reminders = b.reminders === false
+                      },
+                      true
+                    )
+                  }
+                >
+                  {b.reminders === false ? 'Enable reminders' : 'Mute reminders'}
+                </button>
+              </div>
               {rows.map((row) => (
                 <Menu
                   key={row.date}
@@ -814,7 +932,7 @@ function Debts({ receivables }: { receivables: boolean }) {
           </section>
         )
       })}
-      <details open={!records.length}>
+      <details className="newDebt" open={!records.length}>
         <summary>New {receivables ? 'receivable' : 'loan or card'}</summary>
         <form
           onSubmit={(e) => {
@@ -833,6 +951,11 @@ function Debts({ receivables }: { receivables: boolean }) {
                 id: uid(),
                 kind: kind as 'Loan' | 'Card' | 'Receivable',
                 name: f('name'),
+                ...rule(f),
+                start: f('start'),
+                wallet: f('wallet'),
+                category: f('category'),
+                paused: f('status') === 'paused' ? today : undefined,
                 due: f('due'),
                 count,
                 installment: f('installment') ? cents(f('installment')) : undefined,
@@ -845,10 +968,20 @@ function Debts({ receivables }: { receivables: boolean }) {
             })
           }}
         >
-          {!receivables && (
-            <Select name="kind" label="Account type" items={['Loan', 'Card']} onChange={choose} />
-          )}
-          <Field name="name" label="Counterparty or label" required />
+          <div className="pair">
+            {!receivables && (
+              <Select name="kind" label="Account type" items={['Loan', 'Card']} onChange={choose} />
+            )}
+            <Choose label={receivables ? 'Receive in' : 'Pay from'} optional value="" />
+          </div>
+          <div className="pair">
+            <Field name="name" label="Counterparty or label" required />
+            <Field
+              name="category"
+              label="Category"
+              value={receivables ? 'Receivables' : 'Debt payment'}
+            />
+          </div>
           {kind === 'Card' && (
             <>
               <Field type="money" label="Credit limit" name="limit" />
@@ -856,14 +989,32 @@ function Debts({ receivables }: { receivables: boolean }) {
               <Field type="money" name="statement" label="Statement balance" />
             </>
           )}
-          <Field type="date" label="First due date" name="due" value={addDays(today, 30)} required />
-          <Field type="number" label="Monthly payments" name="count" value="1" required />
-          <Field type="money" label="Principal per payment · blank for equal parts" name="installment" />
+          <h3>Payment schedule</h3>
+          <Frequency value={frequency} onChange={setFrequency} />
+          <div className="pair">
+            <Field
+              type="number"
+              label={frequency === 'monthly' ? 'Monthly payments' : 'Payment count'}
+              name="count"
+              value="1"
+              required
+            />
+            <Field
+              type="money"
+              label="Principal per payment"
+              placeholder="Equal parts"
+              name="installment"
+            />
+          </div>
+          <Timing frequency={frequency} today={today} debt />
           {!receivables && (
-            <>
-              <Field name="fee" type="money" label="Expected fee per payment" />
-              <Field name="interest" type="money" label="Expected interest per payment" />
-            </>
+            <details>
+              <summary>Interest and fees</summary>
+              <div className="pair">
+                <Field name="fee" type="money" label="Fee per payment" />
+                <Field name="interest" type="money" label="Interest per payment" />
+              </div>
+            </details>
           )}
           <button className="primary">Save schedule</button>
         </form>

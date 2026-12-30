@@ -13,14 +13,14 @@ import {
   ChevronRight,
   Utensils,
   X,
-  Banknote,
+  WalletMinimal,
   Bus,
   Receipt,
   BriefcaseBusiness,
   Eye,
   EyeOff,
 } from 'lucide-react'
-import { day, delta, inflows, names, walletName, type Wallet, type Entry, type DB } from './domain'
+import { day, delta, inflows, walletName, type Wallet, type Entry, type DB } from './domain'
 export type Panel = {
   name: string
   id?: string
@@ -208,18 +208,75 @@ export function Menu({
     <div className="row">{content}</div>
   )
 }
+const logos: Record<string, string> = {
+  MARIBANK: 'maribank.png',
+  GCASH: 'gcash.png',
+  GOTYME: 'gotyme.png',
+  METROBANK: 'metrobank.png',
+  CASH: 'cash.svg',
+}
 export function Bank({ w }: { w: Wallet }) {
-  const n = names.map((x) => x.toUpperCase()).indexOf(w.id)
+  const key = w.parent || w.id
+  const logo = Object.hasOwn(logos, key) ? logos[key] : w.type === 'Cash' ? logos.CASH : undefined
   return (
-    <span aria-hidden="true" className={'bank badge b' + n}>
+    <span aria-hidden="true" className={'bank badge ' + (!w.icon && logo ? 'logo-' + key : '')}>
       {w.icon ? (
         <img src={w.icon} alt="" />
-      ) : w.type === 'Cash' ? (
-        <Banknote size={23} />
+      ) : logo ? (
+        <img src={'./logos/' + logo} alt="" />
       ) : (
-        ['M', 'G', 'GT', 'MB'][n] || w.name.slice(0, 2).toUpperCase()
+        <WalletMinimal size={22} />
       )}
     </span>
+  )
+}
+export function Capsule({
+  children,
+  className = '',
+  label,
+}: {
+  children: ReactNode
+  className?: string
+  label?: string
+}) {
+  return (
+    <div className={'glass ' + className} role={label ? 'group' : undefined} aria-label={label}>
+      {children}
+    </div>
+  )
+}
+export function Segmented({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <Capsule className="switch" label={label}>
+      {children}
+    </Capsule>
+  )
+}
+export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <section className={'card ' + className}>{children}</section>
+}
+export function StatTile({
+  icon,
+  label,
+  value,
+  hint,
+  action,
+}: {
+  icon: ReactNode
+  label: string
+  value: string
+  hint: string
+  action: () => void
+}) {
+  return (
+    <button onClick={action}>
+      <span>
+        {icon}
+        {label}
+      </span>
+      <strong>{value}</strong>
+      <small>{hint}</small>
+    </button>
   )
 }
 export function Activity({ t, w, status }: { t: Entry; w?: string; status?: string }) {

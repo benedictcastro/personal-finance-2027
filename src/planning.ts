@@ -1,3 +1,4 @@
+import { occurrence } from './dates'
 import {
   addDays,
   addMonths,
@@ -24,7 +25,13 @@ export const countdown = (a: string, b: string) => {
 }
 
 // Always compute from the original anchor. A short month must not move later dates.
-export function generate(d: DB, s: Series) {
+export function generate(d: DB, s: Series, today?: string, extending = false) {
+  const anchor = s.firstDue ?? s.start
+  if (s.rolling && today && !s.paused && addMonths(today, 12) > s.until) s.until = addMonths(today, 12)
+  check(
+    anchor >= s.start && occurrence(s, anchor, 0) <= s.until,
+    'Check the start, first due date and end date.'
+  )
   check(
     Number.isSafeInteger(s.step) && s.step > 0 && s.step <= 365 && s.start <= s.until,
     'Check interval and end date.'
@@ -32,9 +39,10 @@ export function generate(d: DB, s: Series) {
   const list = d[s.kind],
     ids = new Set(list.map((b) => b.id))
   for (let i = 0; ; i++) {
-    const date = s.unit === 'months' ? addMonths(s.start, s.step * i) : addDays(s.start, s.step * i)
+    const date = occurrence(s, anchor, i)
     if (date > s.until || (s.paused && date >= s.paused)) break
-    check(i < 600, 'Use a shorter schedule (up to 600 dates).')
+    if (s.resumeFrom && date < s.resumeFrom) continue
+    check(i < (s.rolling ? 36525 : 600), 'Use a shorter schedule (up to 600 dates for a fixed period).')
     const id = s.id + '@' + date
     if (ids.has(id)) continue
     const plan: Plan = {
@@ -49,11 +57,18 @@ export function generate(d: DB, s: Series) {
       amount: s.amount,
       target: s.target,
     }
-    addPlan(d, s.kind, plan)
+    // A one-off plan entered beyond the old horizon must never block vault unlock.
+    if (extending && s.rolling && overlaps(d, s.kind, plan)) {
+      s.paused = date
+      s.conflict = date
+      break
+    }
+    if (extending && s.rolling) list.push(plan)
+    else addPlan(d, s.kind, plan)
   }
 }
-export function addPlan(d: DB, key: 'pay' | 'bills', b: Plan) {
-  const conflict = d[key].some(
+function overlaps(d: DB, key: 'pay' | 'bills', b: Plan) {
+  return d[key].some(
     (p) =>
       !p.skipped &&
       p.date <= b.end &&
@@ -62,7 +77,12 @@ export function addPlan(d: DB, key: 'pay' | 'bills', b: Plan) {
         ? p.wallet === b.wallet && p.category === b.category
         : p.name.toLowerCase() === b.name.toLowerCase())
   )
-  check(!conflict, 'This overlaps an existing bill or pay window. Check provider, dates and category.')
+}
+export function addPlan(d: DB, key: 'pay' | 'bills', b: Plan) {
+  check(
+    !overlaps(d, key, b),
+    'This overlaps an existing bill or pay window. Check provider, dates and category.'
+  )
   d[key].push(b)
 }
 export function salary(d: DB, p: Plan, asOf = '9999-12-31') {
@@ -81,9 +101,15 @@ export function salary(d: DB, p: Plan, asOf = '9999-12-31') {
       .map((e) => e.amount)
   )
 }
-export const nextPay = (d: DB, today: string) =>
+export const nextPay = (d: DB, today: string, remindersOnly = false) =>
   d.pay
-    .filter((p) => !p.skipped && p.end >= today && p.amount > salary(d, p, today))
+    .filter(
+      (p) =>
+        !p.skipped &&
+        p.end >= today &&
+        (!remindersOnly || !p.series || d.series.find((s) => s.id === p.series)?.reminders !== false) &&
+        p.amount > salary(d, p, today)
+    )
     .sort((a, b) => a.date.localeCompare(b.date))[0]
 export function projection(d: DB, today: string, end: string) {
   check(today <= end, 'Choose today or a later date.')
@@ -94,13 +120,20 @@ export function projection(d: DB, today: string, end: string) {
       date: bill.end,
       amount: left,
       route: 'Bills',
+      remind: !bill.series || d.series.find((s) => s.id === bill.series)?.reminders !== false,
     })),
     ...d.debts
       .filter((b) => b.kind !== 'Receivable')
       .flatMap((b) =>
         installments(d, b, today)
           .filter((i) => i.date <= end)
-          .map((i) => ({ name: b.name, date: i.date, amount: i.amount, route: 'Debts & cards' }))
+          .map((i) => ({
+            name: b.name,
+            date: i.date,
+            amount: i.amount,
+            route: 'Debts & cards',
+            remind: !b.paused && b.reminders !== false,
+          }))
       ),
   ].sort((a, b) => a.date.localeCompare(b.date))
   const due = total(payments.map((p) => p.amount)),

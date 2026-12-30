@@ -6,13 +6,25 @@
     Arial,
     sans-serif;
   color-scheme: light;
-  --bg: #f5f7f5;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --pill: 999px;
+  --xs: 4px;
+  --sm: 8px;
+  --md: 16px;
+  --lg: 24px;
+  --xl: 32px;
+  --shadow: 0 8px 24px rgba(16, 47, 39, 0.08);
+  --float: 0 10px 28px rgba(16, 47, 39, 0.12);
+  --bg: #f4f6f4;
   --paper: #fff;
-  --ink: #132820;
+  --ink: #11352c;
   --muted: #58685f;
-  --action: #164d3f;
-  --edge: #dbe4df;
-  --tint: #e2eee9;
+  --action: #1e5b49;
+  --edge: #d9e2dd;
+  --tint: #ddebe6;
   --error: #932f23;
   --shade: 0 3px 12px #163f350b, 0 1px 2px #163f350d;
   --safe: env(safe-area-inset-bottom, 0px);
@@ -146,7 +158,7 @@ textarea {
   padding: 12px;
   margin: 6px 0;
   border: 1px solid var(--edge);
-  border-radius: 13px;
+  border-radius: var(--radius-sm);
   background: var(--bg);
   font-size: 1rem;
   color: var(--ink);
@@ -192,7 +204,7 @@ label {
   font-size: 1.05rem;
 }
 .primary {
-  background: #144b3d;
+  background: linear-gradient(135deg, #1b7154, #104c3b);
   color: white;
   box-shadow: var(--shade);
 }
@@ -225,12 +237,11 @@ label {
   padding-bottom: calc(24px + var(--safe));
 }
 .art {
-  display: block;
-  width: 100%;
-  height: min(46svh, 99vw, 466px);
-  object-fit: cover;
-  object-position: 50% 40%;
-  mask-image: linear-gradient(#000 84%, transparent 100%);
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  margin: 24px auto 32px;
+  box-shadow: var(--float);
 }
 .welcome section {
   padding: 0 20px;
@@ -342,11 +353,7 @@ header h2 {
   padding: 0;
 }
 .hero {
-  background:
-    linear-gradient(0deg, #10392f 3%, #10392fb0 52%, transparent),
-    linear-gradient(90deg, #113e32 3%, #205744f5 40%, #20684e70),
-    url('/terraces.webp') center 62% / cover,
-    #163f35;
+  background: #0d5140;
   color: white;
   border-radius: 21px;
   padding: 18px 18px 6px;
@@ -528,7 +535,7 @@ dialog {
   padding: 0;
   margin: auto auto 0;
   border: none;
-  border-radius: 24px 24px 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   max-height: 91dvh;
   overscroll-behavior: contain;
 }
@@ -543,8 +550,24 @@ article header {
   z-index: 2;
   top: 0;
   background: var(--paper);
-  padding: 10px 0;
-  margin: 0 0 4px;
+  padding: 20px var(--lg) 8px;
+  margin: 0 -20px 8px;
+}
+article header::before {
+  content: '';
+  width: 40px;
+  height: 4px;
+  border-radius: var(--pill);
+  background: var(--edge);
+  position: absolute;
+  top: 8px;
+  left: calc(50% - 20px);
+}
+article header h2 {
+  font-size: 1.375rem;
+}
+article header {
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 60%, transparent);
 }
 article header button {
   background: var(--bg);
@@ -581,12 +604,19 @@ details[open] > summary:after {
   font-size: 0.9rem;
 }
 .chips [aria-pressed='true'] {
-  background: #164d3f;
+  background: #1e5b49;
   color: #fff;
 }
 .plan button {
   display: inline-flex;
   margin-right: 14px;
+}
+.plan .chips button,
+.plan .row {
+  margin-right: 0;
+}
+.plan .row {
+  display: flex;
 }
 @media (max-width: 360px) {
   .welcome h1,
@@ -656,9 +686,6 @@ details[open] > summary:after {
   }
 }
 @media (max-width: 539px) {
-  .welcome {
-    justify-content: flex-start;
-  }
   .welcome h1 {
     font-size: 2.125rem;
   }
@@ -702,4 +729,57 @@ details[open] > summary:after {
 }
 .shell .card + .row {
   margin-top: 20px;
+}
+
+.welcome {
+  padding-top: calc(20px + env(safe-area-inset-top));
+  padding-inline: 16px;
+  max-width: 448px;
+}
+.welcome h1 {
+  font-size: clamp(1.65rem, 7.6vw, 2rem);
+}
+.welcome em {
+  color: var(--action);
+}
+.welcome section {
+  padding: var(--lg);
+  border-radius: var(--radius-xl);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.welcome form {
+  margin: 20px 0 8px;
+}
+.welcome .link {
+  text-decoration: none;
+  gap: 8px;
+  border-radius: var(--radius-md);
+  margin: 0 auto;
+  width: 100%;
+}
+.welcome .pass {
+  background: var(--bg);
+  box-shadow: none;
+}
+.welcome .link:hover {
+  background: var(--tint);
+}
+.welcome .primary {
+  margin-bottom: 0;
+}
+.welcome p {
+  margin-bottom: var(--md);
+  font-size: 0.9375rem;
+}
+.welcome .art {
+  margin: 0 auto var(--lg);
+  width: 80px;
+  height: 80px;
+  border-radius: 22px;
+}
+@media (max-width: 360px) {
+  .welcome section {
+    padding: var(--md);
+  }
 }

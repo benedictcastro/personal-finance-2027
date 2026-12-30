@@ -1,7 +1,7 @@
 import { generate } from './planning'
 import { openDB } from 'idb'
 import { z } from 'zod'
-import { blank, check, migrate, type DB } from './domain'
+import { manila, blank, check, migrate, type DB } from './domain'
 const encoder = new TextEncoder()
 const envelope = z.object({
   v: z.literal(1),
@@ -72,8 +72,15 @@ export async function unlock(p: string, raw: unknown) {
     const original = JSON.parse(new TextDecoder().decode(plain))
     const data = migrate(original)
     const initial = data.bills.length + data.pay.length
-    for (const s of data.series) generate(data, s)
-    const migrated = original.version !== data.version || initial !== data.bills.length + data.pay.length
+    let changed = false
+    const today = manila()
+    for (const s of data.series) {
+      const conflict = s.conflict
+      generate(data, s, today, true)
+      if (conflict !== s.conflict) changed = true
+    }
+    const migrated =
+      changed || original.version !== data.version || initial !== data.bills.length + data.pay.length
     return { session, data: migrated ? migrate(data) : data, migrated }
   } catch {
     throw Error('Wrong passphrase or invalid backup. Nothing changed.')

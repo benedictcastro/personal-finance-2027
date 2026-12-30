@@ -83,31 +83,55 @@ export async function unlock(p: string, raw: unknown) {
       changed || original.version !== data.version || initial !== data.bills.length + data.pay.length
     return { session, data: migrated ? migrate(data) : data, migrated }
   } catch {
-    throw Error('Wrong passphrase or invalid backup. Nothing changed.')
+    throw Error('Incorrect recovery code, passphrase or invalid backup. Nothing changed.')
   }
 }
-const db = () =>
+export const db = () =>
   openDB('personal-finance-2027', 1, {
     upgrade(store) {
       store.createObjectStore('sealed')
     },
   })
-export async function read(): Promise<Envelope | undefined> {
+export type StoredVault = Envelope & { pinId?: string }
+export async function read(): Promise<StoredVault | undefined> {
   return (await db()).get('sealed', 'owner')
 }
-export async function save(previous: string | undefined, next?: Envelope) {
+export async function save(
+  previous: string | undefined,
+  next?: StoredVault,
+  lock?: import('./pin').PinLock
+) {
   const t = (await db()).transaction('sealed', 'readwrite')
   const done = t.done
   void done.catch(() => {})
   try {
     const current = await t.store.get('owner')
     check(current?.iv === previous, 'Vault changed in another window. Reload before editing.')
-    if (next) await t.store.put(next, 'owner')
-    else await t.store.delete('owner')
+    if (next) {
+      if (lock) {
+        check(next.pinId === lock.iv, 'Incorrect PIN binding.')
+        await t.store.put(lock, 'pin')
+        const stored = await t.store.get('pin')
+        check(
+          stored?.device?.extractable === false &&
+            stored.device.type === 'secret' &&
+            stored.iv === lock.iv &&
+            stored.salt === lock.salt &&
+            stored.cipher === lock.cipher,
+          'Device key storage failed. Nothing changed.'
+        )
+        await t.store.delete('attempts')
+      } else check(next.pinId === current?.pinId, 'PIN changed. Reopen the app.')
+      await t.store.put(next, 'owner')
+    } else {
+      await t.store.delete('owner')
+      await t.store.delete('pin')
+      await t.store.delete('attempts')
+    }
     const copy = await t.store.get('owner')
     check(
       next
-        ? copy && Object.keys(next).every((key) => copy[key] === next[key as keyof Envelope])
+        ? copy && Object.keys(next).every((key) => copy[key] === next[key as keyof StoredVault])
         : copy === undefined,
       'Vault verification failed. Nothing changed.'
     )

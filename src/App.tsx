@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { Capsule, Context, Menu, Sheet, Empty, Select, Choose, Field, form, type Panel } from './ui'
 import { reverse, manila, money, stamp, walletName, type DB, check } from './domain'
+import { NewPin, PinField } from './PinFields'
 import { download, seal, type Session } from './vault'
 import { collect, connect, loadGIS, validateSettings } from './gmail'
 import { ingest } from './imports'
@@ -35,6 +36,8 @@ import { Importer, Review } from './Import'
 type Props = {
   d: DB
   session?: Session
+  code?: string
+  changePin: (current: string, pin: string, confirm: string) => Promise<boolean>
   error: string
   warn: (s: string) => void
   busy: boolean
@@ -44,7 +47,18 @@ type Props = {
 }
 const tabs = ['Home', 'Wallet', 'Plan', 'History']
 const icons = [House, Wallet, CalendarRange, Past]
-export default function App({ d, session, error, warn, busy, lock, erase, commit }: Props) {
+export default function App({
+  d,
+  session,
+  code,
+  changePin,
+  error,
+  warn,
+  busy,
+  lock,
+  erase,
+  commit,
+}: Props) {
   const demo = !session
   const [now, setNow] = useState(manila())
   useEffect(() => {
@@ -270,8 +284,11 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
                 ? 'Last requested ' + s.backup.slice(0, 10)
                 : 'Save a copy before clearing site data'
             }
-            action={backup}
+            action={() => show({ name: 'Encrypted backup' })}
           />
+        )}
+        {!demo && (
+          <Menu icon={<LockKeyhole />} title="Change PIN" action={() => show({ name: 'Change PIN' })} />
         )}
         <Menu
           icon={<Palette />}
@@ -321,19 +338,58 @@ export default function App({ d, session, error, warn, busy, lock, erase, commit
           unavailable.
         </p>
         <p>
-          Lock the vault to restore an encrypted backup. Keep its original passphrase. Export the current
-          vault before replacing it.
+          Save the backup file and its recovery code separately. Older backups use their original
+          passphrase. Lock the vault to restore.
         </p>
         <p>
           Adjust text size and reduced motion on your device. Use the eye to mask amounts or Lock now to
           end this session.
         </p>
       </details>
-      <p>Personal Finance 2027 · v2.1 · PHP · Manila</p>
+      <p>Personal Finance 2027 · v2.2 · PHP · Manila</p>
     </>
   )
   function panel(page: Panel) {
     switch (page.name) {
+      case 'Change PIN':
+        return (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              const fields = new FormData(e.currentTarget)
+              void changePin(
+                String(fields.get('current')),
+                String(fields.get('pin')),
+                String(fields.get('confirmPin'))
+              )
+            }}
+          >
+            <PinField label="Current PIN" name="current" />
+            <NewPin />
+            <p>Changing the PIN locks the app. Your backup code stays the same.</p>
+            <button disabled={busy} className="primary">
+              Save PIN
+            </button>
+          </form>
+        )
+      case 'Encrypted backup':
+        return (
+          code && (
+            <>
+              <p>
+                Save this recovery code separately from the backup file. You need both to restore your
+                data if you forget your PIN or change devices.
+              </p>
+              <code className="recoveryCode" aria-label="Recovery code">
+                {code}
+              </code>
+              <button className="primary" disabled={busy} onClick={backup}>
+                Download encrypted backup
+              </button>
+              <p>Each new vault or restore gets its own code. Keep older codes with your records.</p>
+            </>
+          )
+        )
       case 'Import':
         return <Importer file={page.file} wallet={page.wallet} />
       case 'Import history':

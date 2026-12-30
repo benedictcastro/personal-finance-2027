@@ -986,3 +986,57 @@ dialog form > label + small,
     display: none;
   }
 }
+
+.pinLabel {
+  margin: 16px 0;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.pinInput {
+  margin-top: 6px;
+  display: flex;
+  padding: 0 16px;
+  gap: 0;
+}
+.pinInput:after {
+  content: '';
+  width: 19px;
+  flex: none;
+}
+.pinInput input {
+  font-size: 1.4rem;
+  letter-spacing: 0.65em;
+  text-align: center;
+  padding-inline: 0.65em 0;
+  font-variant-numeric: tabular-nums;
+}
+.pinInput input::placeholder {
+  color: color-mix(in srgb, var(--muted) 38%, transparent);
+}
+.pinInput:focus-within {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+.pinInput input:focus {
+  outline: none;
+}
+.recoveryCode {
+  display: block;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  font:
+    600 1.13rem/1.65 ui-monospace,
+    monospace;
+  text-align: center;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.welcome .pinTip {
+  font-size: 0.84rem;
+  margin: 12px 0;
+  text-align: left;
+}
+.welcome .export {
+  font-size: 0.875rem;
+}

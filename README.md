@@ -1,4 +1,4 @@
-# Personal Finance 2027 · 2.1
+# Personal Finance 2027 · 2.2
 
 [Current live installation](https://benedictcastro.github.io/personal-finance-2027/) · [Install on iPhone](#install-and-first-use) · [GitHub Actions](https://github.com/benedictcastro/personal-finance-2027/actions)
 
@@ -6,9 +6,9 @@ iPhone-first, single-user PHP ledger in Asia/Manila. Offline after installation.
 
 [User guide](USER_GUIDE.md) · [Connection status](INTEGRATION_STATUS.md) · [Shortcuts](SHORTCUTS.md) · [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Test results](QA_REPORT.md) · [Implementation](IMPLEMENTATION_PLAN.md)
 
-## Upgrading from v1 or v2.0
+## Switching to PIN unlock
 
-Version 2.1 uses the same installation and storage as earlier releases. Close all app windows and reopen the existing installation online. If the previous version still appears, allow the update to download and reopen the app again. Keep your website data. Read [migration and rollback](MIGRATION.md) before upgrading. The app checks and upgrades the encrypted vault on first successful unlock. Export a private recovery copy before unlocking. No owner vault or bank data is included.
+Version 2.2 uses the same installation and storage as earlier releases. Close all app windows and reopen the existing installation online. If the previous version still appears, allow the update to download and reopen the app again. Keep your website data. Read [migration and rollback](MIGRATION.md) before upgrading. Choose **Export encrypted vault** before unlocking. Enter your current passphrase once and set a four-digit PIN. All subsequent unlocks require only that PIN. Go to **Settings → Encrypted backup** and store the new recovery code separately from the downloaded file. No owner vault or bank data is included.
 
 Use Node 24 with npm ci, npm run build and npm run preview. Open the local URL reported by Vite and choose Explore demo for an isolated fictional session. Use the verified dist folder only on trusted HTTPS hosting or localhost. Avoid sharing a preview origin with private records.
 
@@ -18,7 +18,7 @@ Use Node 24 with npm ci, npm run build and npm run preview. Open the local URL r
 - Plan combines bills, expected pay, subscriptions, goals, loans, cards, receivables, notes, forecasts and reports. Schedule daily, weekly, twice-monthly or monthly payments. Each actual payment still requires a ledger entry.
 - History offers date, wallet, category, source and status filters with a calendar and journal export.
 
-See [fictional screens](evidence/v2.1/) and [QA](QA_REPORT.md) for the verified scope.
+See [the PIN screen](evidence/v2.2/unlock.png), [fictional screens](evidence/v2.1/) and [QA](QA_REPORT.md) for the verified scope.
 
 ## Updating this installation
 
@@ -30,7 +30,7 @@ The original deployment is already online. If you use the published app, skip to
 
 1. Create a dedicated repository named personal-finance-2027 with default branch main. Keep source private unless you deliberately choose to publish it. Free Pages on a personal free plan requires public source. The workflow skips deployment for private repositories. Do not upgrade, activate billing or enable paid minutes. Private Actions runs consume any included allowance. Check budgets before enabling Actions.
 2. Before choosing Pages, read SECURITY.md about shared origins. Choose an account or domain hosting only code you trust. The published app is publicly reachable. Anyone can create their own local vault. Your vault is never in the published build.
-3. Extract Personal_Finance_2027_v2.1.zip in Files or on a trusted computer. At the repository root, choose Add file → Upload files (or the empty repository upload link). Drag the contents, preserving folders. Include src, public, tests, fixtures, collector, docs, package manifests and all config files. Exclude dist, the root SHA256SUMS and any ZIPs. Confirm package.json appears at root. On an existing copy, back up the vault first, use a new branch, replace corresponding files and review obsolete files before merging. Preserve unrelated work.
+3. Extract Personal_Finance_2027_v2.2.zip in Files or on a trusted computer. At the repository root, choose Add file → Upload files (or the empty repository upload link). Drag the contents, preserving folders. Include src, public, tests, fixtures, collector, docs, package manifests and all config files. Exclude dist, the root SHA256SUMS and any ZIPs. Confirm package.json appears at root. On an existing copy, back up the vault first, use a new branch, replace corresponding files and review obsolete files before merging. Preserve unrelated work.
 4. For hidden files suppressed by the browser, use Add file → Create new file. Enter the exact path and paste the extracted text for .gitignore and .prettierrc. Create .github/workflows/pages.yml the same way, last. Alternatively open github.dev with the period key, drag the extracted project files into Explorer, then commit and push from Source Control. Confirm GitHub shows the workflow under Actions.
 5. For a public Pages deployment select Settings → Pages → Build and deployment → Source → GitHub Actions. Enable Actions for this repository. Run Actions → Verify and deploy → Run workflow → main. On a public repository a push to main also runs the workflow. Wait for both jobs to succeed. The release artifact contains the ZIP and its external checksum. Use the exact HTTPS link from the deploy job or Pages settings. Never upload a backup to this site.
 6. For a private copy, the verify job still creates a release when Actions is enabled. To host elsewhere use only the contents of dist on an isolated, trusted HTTPS static origin with .mjs served as JavaScript. Local file:// and opening index.html inside Files do not install a PWA. The site uses relative assets and supports a repository subpath. Do not switch origins without a backup.
@@ -39,7 +39,7 @@ The original deployment is already online. If you use the published app, skip to
 
 Open the final site in regular iPhone Safari. Tap Share → Add to Home Screen → enable Open as Web App if offered → Add. Launch from that icon while online and allow the first load to finish. Use the installed icon consistently. Safari tabs and multiple installations can have separate storage. In Explore demo try adding cash, check totals, then exit. Use airplane mode and reopen the installed app to verify offline availability.
 
-Create a unique long passphrase and save it in a password manager. There is no reset service. In Wallet, select each wallet → Opening balance. Use start-of-day figures and only later activity. Enter the actual date, optionally January 1, 2027 once reached. No opening amounts are assumed. Configure Settings → Appearance & preferences and Plan → Bills, Payday, Savings and Budgets. Save a copy via Settings → Encrypted backup. Test Restore backup on a separate empty installation. Retain multiple encrypted backups in private storage. See USER_GUIDE.md for recovery and daily use.
+Create a unique four-digit PIN. Save the recovery code from Settings → Encrypted backup in a password manager. There is no reset service. In Wallet, select each wallet → Opening balance. Use start-of-day figures and only later activity. Enter the actual date, optionally January 1, 2027 once reached. No opening amounts are assumed. Configure Settings → Appearance & preferences and Plan → Bills, Payday, Savings and Budgets. Save a copy via Settings → Encrypted backup. Test Restore backup on a separate empty installation. Retain multiple encrypted backups in private storage. See USER_GUIDE.md for recovery and daily use.
 
 ## Gmail setup (optional)
 

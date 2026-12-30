@@ -60,9 +60,10 @@ test('bills and loans persist through encrypted offline unlock, pause and resume
   page: p,
 }, info) => {
   test.setTimeout(120000)
-  const pass = 'fictional only sample'
+
   await p.goto('/')
-  await p.getByLabel('Passphrase', { exact: true }).fill(pass)
+  await p.getByLabel('New 4-digit PIN', { exact: true }).fill('0381')
+  await p.getByLabel('Confirm PIN', { exact: true }).fill('0381')
   await click(p, 'Create vault')
   await click(p, 'Bills')
   const field = (name: string) => p.getByRole('dialog').locator('[name="' + name + '"]')
@@ -95,7 +96,7 @@ test('bills and loans persist through encrypted offline unlock, pause and resume
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await p.context().setOffline(true)
   await p.reload()
-  await p.getByLabel('Passphrase', { exact: true }).fill(pass)
+  await p.getByLabel('4-digit PIN', { exact: true }).fill('0381')
   await click(p, 'Unlock')
   await expect(p.locator('.hero h1')).toHaveText('₱0.00')
   await click(p, 'Debts')

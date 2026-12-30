@@ -1,3 +1,9 @@
+# Personal Finance 2027 v2.2 verification
+
+The PIN tests cover numeric format, leading zeros, confirmation, stale and incorrect PINs, rotation, offline unlock, retry delays across reloads and separation of local keys from portable exports. Browser workflows exercise passphrase conversion, interrupted storage writes, tampered backup rejection and restoration with a new PIN. The upgrade harness accepts a previous build directory via `node tests/update.mjs path/to/previous/dist`.
+
+All records are fictional. Chromium and WebKit automation cannot establish native iPhone keypad behavior or long-term website storage retention. Verify backup and recovery on your own device before relying on local data.
+
 # Personal Finance 2027 v2.1 verification
 
 [Screen gallery](evidence/v2.1/) · [Upgrade and recovery](MIGRATION.md) · [CI history](https://github.com/benedictcastro/personal-finance-2027/actions)

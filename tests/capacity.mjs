@@ -40,7 +40,7 @@ try {
     p.on('pageerror', (err) => console.error(err))
     const button = (name) => p.getByRole('button', { name, exact: true })
     const tap = async (name) => button(name).click()
-    const pass = 'synthetic benchmark only'
+
     const input = Buffer.from(
       'date,description,amount,reference\n' +
         Array.from({ length: size }, (_, i) =>
@@ -48,7 +48,8 @@ try {
         ).join('\n')
     )
     await p.goto(url)
-    await p.getByLabel('Passphrase', { exact: true }).fill(pass)
+    await p.getByLabel('New 4-digit PIN', { exact: true }).fill('0381')
+    await p.getByLabel('Confirm PIN', { exact: true }).fill('0381')
     await tap('Create vault')
     await tap('Settings')
     await p.getByText('Import statement').click()
@@ -65,7 +66,7 @@ try {
     await p.getByRole('dialog').waitFor({ state: 'hidden' })
     const save = Date.now() - start
     await p.reload()
-    await p.getByLabel('Passphrase', { exact: true }).fill(pass)
+    await p.getByLabel('4-digit PIN', { exact: true }).fill('0381')
     start = Date.now()
     await tap('Unlock')
     await p.locator('.hero h1').waitFor()

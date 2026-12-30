@@ -1,3 +1,9 @@
+# 2.2.0 · four-digit PIN
+
+- Unlock with a masked four-digit PIN on this installation. Change it in Settings. Repeated incorrect entries trigger increasing delays.
+- Convert an existing local vault once using the original passphrase. Export the encrypted original before conversion.
+- Store a separate recovery code for new encrypted backups. Old backups still require their original passphrase. See [recovery](MIGRATION.md).
+
 # 2.1.0 · dashboard, wallets and schedules
 
 - Replaced scenic imagery with a green balance card, compact planning tiles, local wallet marks, a new app icon and a translucent navigation bar.

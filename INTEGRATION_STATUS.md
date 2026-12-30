@@ -1,4 +1,4 @@
-# Integration status · v2.1
+# Integration status · v2.2
 
 | Capability | Implemented and tested locally | Remaining gate or fallback |
 |---|---|---|

@@ -16,7 +16,7 @@ const types = {
   '.webmanifest': 'application/manifest+json',
 }
 let files = process.argv[2]
-assert(files, 'Pass the path to a previously built v1 or v2.0 dist folder.')
+assert(files, 'Pass the path to a previously built v1, v2.0 or v2.1 dist folder.')
 const server = createServer(async (req, res) => {
   try {
     assert(req.url.startsWith(base))
@@ -68,17 +68,19 @@ try {
       async () => !!(await caches.match(new URL('./logos/gcash.png', location.href).href))
     )
   )
-  await page.getByLabel('Passphrase', { exact: true }).fill(pass)
-  await page.getByRole('button', { name: 'Unlock' }).click()
+  await page.getByLabel('Current passphrase').fill(pass)
+  await page.getByLabel('New 4-digit PIN', { exact: true }).fill('0381')
+  await page.getByLabel('Confirm PIN', { exact: true }).fill('0381')
+  await page.getByRole('button', { name: 'Set PIN and unlock' }).click()
   await page.getByRole('button', { name: 'Plan', exact: true }).waitFor()
   assert.equal(await page.locator('.hero h1').innerText(), '−₱12.34')
   await context.setOffline(true)
   await page.reload()
-  await page.getByLabel('Passphrase', { exact: true }).fill(pass)
+  await page.getByLabel('4-digit PIN', { exact: true }).fill('0381')
   await page.getByRole('button', { name: 'Unlock' }).click()
   await page.locator('.hero h1').waitFor()
   assert.equal(await page.locator('.hero h1').innerText(), '−₱12.34')
-  console.log('PASS same-scope upgrade to v2.1, logo cache and second offline unlock')
+  console.log('PASS same-scope upgrade to v2.2, logo cache and second offline unlock')
 } finally {
   await browser?.close()
   server.close()

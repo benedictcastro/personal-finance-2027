@@ -1,4 +1,4 @@
-# Personal Finance 2027 · v2.1 technical specification
+# Personal Finance 2027 · v2.2 technical specification
 
 ## 1. Platform and data model
 

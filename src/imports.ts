@@ -181,10 +181,33 @@ export function classify(d: DB, s: Source) {
 }
 const signed = (s: Source) => (s.direction === 'IN' ? 1 : -1) * (s.amount || 0)
 const near = (a: string, b: string, n: number) => Math.abs(Date.parse(a) - Date.parse(b)) <= 86400000 * n
+// Bank evidence may describe a net receipt or one debit for several journal lines.
+function groupedLoans(d: DB) {
+  const map = new Map<string, Entry[]>()
+  const tx = new Map(active(d).map((t) => [t.id, t]))
+  function add(id: string, n: number) {
+    const t = tx.get(id)
+    if (!t) return
+    const key = t.wallet + ':' + n
+    map.set(key, [...(map.get(key) ?? []), t])
+  }
+  for (const b of d.debts) {
+    const c = b.contract
+    if (!c || c.cancelled) continue
+    if (c.receipt && c.feeMode === 'Withheld' && c.upfront) add(c.receipt, c.original - c.upfront)
+    for (const p of c.payments) if (!p.reversed && p.links.length > 1) add(p.links[0], -p.total)
+  }
+  return map
+}
 export function candidates(d: DB, s: Source) {
-  return active(d).filter(
-    (e) =>
-      e.kind !== 'Opening' && delta(e, s.wallet) === signed(s) && near(e.date, s.date, d.settings.days)
+  const grouped = (groupedLoans(d).get(s.wallet + ':' + signed(s)) ?? []).filter((e) =>
+    near(e.date, s.date, d.settings.days)
+  )
+  return grouped.concat(
+    active(d).filter(
+      (e) =>
+        e.kind !== 'Opening' && delta(e, s.wallet) === signed(s) && near(e.date, s.date, d.settings.days)
+    )
   )
 }
 export function link(s: Source, id: string, reason: string) {
@@ -246,6 +269,7 @@ export function ingest(d: DB, rows: Source[], name: string) {
     indexPosting(d.entries.at(-1)!)
     return id
   }
+  const combined = groupedLoans(d)
   const pendingTransfers = new Map<string, Source[]>()
   for (const row of d.sources)
     if (own(row) && row.reference) {
@@ -274,6 +298,10 @@ export function ingest(d: DB, rows: Source[], name: string) {
       /\b(amount due|bill due|bill notice|payment due|due date|statement ready)\b/i.test(s.description)
     ) {
       s.reason = 'Bill notice'
+      continue
+    }
+    if (combined.get(w.id + ':' + signed(s))?.some((t) => near(t.date, s.date, d.settings.days))) {
+      s.reason = 'Possible combined loan posting. Match the linked payment or net receipt.'
       continue
     }
     const possible = (amountIndex.get(w.id + ':' + signed(s)) || []).filter((e) =>

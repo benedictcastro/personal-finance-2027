@@ -130,7 +130,7 @@ test('migrate snapshot, reject invalid data, random IV, wrong password, tamperin
   const pass = 'a fictional test phrase',
     v = await create(pass)
   const d = migrate({ ...v.data, version: 1 })
-  expect(() => migrate({ ...d, version: 5 })).toThrow()
+  expect(() => migrate({ ...d, version: 6 })).toThrow()
   expect(() => migrate({ ...d, entries: [{}] })).toThrow()
   const a = await seal(v.session, d),
     b = await seal(v.session, d)

@@ -1,3 +1,4 @@
+import { ownerOf } from './loans'
 import { useMemo, useState, type FormEvent } from 'react'
 import {
   active,
@@ -43,12 +44,14 @@ export function LedgerPanel({ p }: { p: Panel }) {
   const t = d.entries.find((x) => x.id === p.id)
   if (p.name === 'Activity') return <History wallet={p.wallet} />
   if (p.name === 'Transaction' && t) {
+    const loan = ownerOf(d, t.id)
     const evidence = d.sources.filter((s) => s.tx === t.id)
     return (
       <>
         <h1>{fmt(t.amount)}</h1>
         <p>
-          {t.kind} · {t.category} · {walletName(d, t.wallet)} {t.to && ' → ' + walletName(d, t.to)}
+          {t.kind} · {t.category} · {t.kind === 'Loan opening' ? 'Noncash' : walletName(d, t.wallet)}{' '}
+          {t.to && ' → ' + walletName(d, t.to)}
         </p>
         <p>
           {t.merchant} {t.date} {t.posting && ' · Posted ' + t.posting}
@@ -80,7 +83,15 @@ export function LedgerPanel({ p }: { p: Panel }) {
         {t.kind === 'Opening' && entriesFor(d, t.wallet).length > 1 && (
           <p>Opening locked after activity. Record an adjustment with a reference to correct it.</p>
         )}
-        {!t.reversed &&
+        {loan && (
+          <Menu
+            title={loan.name}
+            sub="View loan & correct payments"
+            action={() => show({ name: 'Debts & cards', id: loan.id })}
+          />
+        )}
+        {!loan &&
+          !t.reversed &&
           t.kind !== 'Accrual' &&
           !(t.kind === 'Opening' && entriesFor(d, t.wallet).length > 1) && (
             <>
@@ -615,7 +626,12 @@ function Editor({ page, old }: { page: Panel; old?: Entry }) {
           ]}
         />
       )}
-      {d.debts.some((b) => principalKinds[b.kind].some((k) => k === kind)) && (
+      {['Loan received', 'Principal repayment'].includes(kind) && (
+        <button type="button" className="secondary" onClick={() => show({ name: 'Debts & cards' })}>
+          Manage loans &amp; split payments
+        </button>
+      )}
+      {d.debts.some((b) => !b.contract && principalKinds[b.kind].some((k) => k === kind)) && (
         <Select
           key={kind}
           name="debt"
@@ -624,7 +640,7 @@ function Editor({ page, old }: { page: Panel; old?: Entry }) {
           items={[
             ['', 'Unallocated'],
             ...d.debts
-              .filter((b) => principalKinds[b.kind].some((k) => k === kind))
+              .filter((b) => !b.contract && principalKinds[b.kind].some((k) => k === kind))
               .map((b) => [b.id, b.name] as [string, string]),
           ]}
         />
@@ -699,7 +715,7 @@ function Editor({ page, old }: { page: Panel; old?: Entry }) {
               key={kind}
               label="Entry type"
               name="kind"
-              items={kinds.filter((k) => !['Accrual', 'Opening'].includes(k))}
+              items={kinds.filter((k) => !['Accrual', 'Loan opening', 'Opening'].includes(k))}
               value={kind}
               onChange={(v) => setKind(v as Kind)}
             />

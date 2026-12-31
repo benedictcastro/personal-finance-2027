@@ -1,3 +1,5 @@
+import { contractSchema } from './loanSchema'
+import { loanState, validateContracts } from './loans'
 import { frequencies, frequencyOf, occurrence } from './dates'
 export { addDays, addMonths } from './dates'
 import { z } from 'zod'
@@ -58,6 +60,7 @@ export const kinds = [
   'Accrual',
   'Bill clearance',
   'Opening',
+  'Loan opening',
 ] as const
 export type Kind = (typeof kinds)[number]
 export const inflows: Kind[] = [
@@ -144,6 +147,7 @@ const plan = z.strictObject({
   target: number.optional(),
   accrual: z.boolean().optional(),
   skipped: z.boolean().optional(),
+  coveredBy: id.optional(),
   archived: z.boolean().optional(),
   series: id.optional(),
   rollover: z.boolean().optional(),
@@ -184,7 +188,8 @@ const series = z.strictObject({
   kind: z.enum(['bills', 'pay']),
   paused: date.optional(),
 })
-const debt = z.strictObject({
+const debtTerms = z.strictObject({
+  review: z.boolean().optional(),
   ...recurrence,
   start: date.optional(),
   wallet: str.optional(),
@@ -197,13 +202,14 @@ const debt = z.strictObject({
   limit: amount.optional(),
   statement: number.nonnegative().optional(),
   closing: date.optional(),
-  count: amount.max(360),
+  count: amount.max(600),
   installment: amount.optional(),
   interest: number.nonnegative(),
   fee: number.nonnegative(),
 })
+const debt = debtTerms.extend({ contract: contractSchema.optional(), legacyTerms: debtTerms.optional() })
 const schema = z.strictObject({
-  version: z.literal(4),
+  version: z.literal(5),
   series: series.array(),
   debts: debt.array(),
   notes: z.array(z.strictObject({ id, text: id, date })),
@@ -246,7 +252,7 @@ export type Plan = z.infer<typeof plan>
 export const names = ['MariBank', 'GCash', 'GoTyme', 'Metrobank', 'Cash']
 export function blank(): DB {
   return {
-    version: 4,
+    version: 5,
     series: [],
     debts: [],
     categories: [],
@@ -296,12 +302,21 @@ export function migrate(value: unknown): DB {
       debts: old.debts.map((b) => ({ ...b, frequency: 'monthly' })),
     }
   }
+  if (value && typeof value === 'object' && 'version' in value && value.version === 4) {
+    const old = schema.extend({ version: z.literal(4) }).parse(value)
+    value = {
+      ...old,
+      version: 5,
+      debts: old.debts.map((b) => (b.kind === 'Loan' && !b.contract ? { ...b, review: true } : b)),
+    }
+  }
   const d = schema.parse(value)
   validate(d)
   return d
 }
 export const active = (d: DB) => d.entries.filter((x) => !x.reversed)
-export const entriesFor = (d: DB, w: string) => active(d).filter((t) => t.wallet === w || t.to === w)
+export const entriesFor = (d: DB, w: string) =>
+  active(d).filter((t) => t.kind !== 'Loan opening' && (t.wallet === w || t.to === w))
 export const day = (e: Entry) => e.posting || e.date
 export const walletName = (d: DB, w: string) =>
   d.wallets.find((x) => x.id === w)?.label || d.wallets.find((x) => x.id === w)?.name || 'Unknown wallet'
@@ -309,7 +324,7 @@ export const asset = (id: string) => 'Wallet/' + id
 export const delta = (e: Entry, w: string) =>
   e.to === w
     ? e.amount
-    : e.wallet !== w || ['Card purchase', 'Accrual'].includes(e.kind)
+    : e.wallet !== w || ['Card purchase', 'Accrual', 'Loan opening'].includes(e.kind)
       ? 0
       : inflows.includes(e.kind)
         ? e.amount
@@ -334,6 +349,7 @@ export function difference(d: DB, s: DB['statements'][number]) {
   return s.closing === undefined ? undefined : s.closing - balance(d, s.wallet, s.end)
 }
 export const locked = (d: DB, e: Entry) =>
+  e.kind !== 'Loan opening' &&
   d.statements.some(
     (s) =>
       !s.opened &&
@@ -371,6 +387,8 @@ export function lines(t: Entry): Line[] {
       return pair(w, exp)
     case 'Transfer':
       return pair(asset(t.to!), w)
+    case 'Loan opening':
+      return pair('Opening equity', 'Loans')
     case 'Loan received':
       return pair(w, 'Loans')
     case 'Principal repayment':
@@ -407,6 +425,14 @@ export const principalKinds = {
   Receivable: ['Lend', 'Collection'],
 } as const
 export function principal(d: DB, debt: Debt, end = '9999-12-31') {
+  if (debt.contract) {
+    const state = loanState(debt.contract, end)
+    return {
+      issued: state.issued,
+      repaid: state.paid.principal,
+      open: state.issued - state.paid.principal,
+    }
+  }
   const [issue, payment] = principalKinds[debt.kind]
   let issued = 0,
     repaid = 0
@@ -419,6 +445,14 @@ export function principal(d: DB, debt: Debt, end = '9999-12-31') {
   return { issued, repaid, open: issued - repaid }
 }
 export function installments(d: DB, b: Debt, asOf = '9999-12-31') {
+  if (b.contract) {
+    const s = loanState(b.contract, asOf)
+    return s.issued
+      ? s.rows
+          .filter((r) => r.left)
+          .map((r) => ({ date: r.date, principal: r.remaining.principal, amount: r.left, debt: b }))
+      : []
+  }
   const { issued, repaid } = principal(d, b, asOf)
   let left = issued,
     covered = repaid
@@ -563,6 +597,7 @@ export function validate(d: DB) {
       'Check the start, first due date, end and wallet.'
     )
   }
+  validateContracts(d)
   for (const item of d.debts) {
     check(
       item.frequency !== 'interval' &&
@@ -571,6 +606,7 @@ export function validate(d: DB) {
       'Check the payment dates and wallet.'
     )
     occurrence(item, item.due, 0)
+    if (item.contract) continue
     const sums = principal(d, item)
     check(sums.open >= 0, 'Payment exceeds linked principal. Check previous payments.')
     let current = 0
@@ -653,8 +689,9 @@ export function validate(d: DB) {
       check(n <= original.amount, 'Refund exceeds original purchase.')
       refunds.set(original.id, n)
     }
-    for (const w of [e.wallet, e.to])
-      if (w) check(day(e) >= (starts.get(w) || ''), 'This predates the opening balance.')
+    if (e.kind !== 'Loan opening')
+      for (const w of [e.wallet, e.to])
+        if (w) check(day(e) >= (starts.get(w) || ''), 'This predates the opening balance.')
     if (e.bill) {
       const bill = bills.get(e.bill)
       check(

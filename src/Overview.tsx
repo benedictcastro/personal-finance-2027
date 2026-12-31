@@ -1,3 +1,4 @@
+import { loanReview } from './loans'
 import { useEffect, useRef, useState, useMemo } from 'react'
 import {
   ArrowDownLeft,
@@ -58,6 +59,7 @@ import { base64 } from './vault'
 
 const widgets = ['Quick actions', 'Wallets', 'Spending', 'Upcoming', 'Recent activity', 'Data status']
 const pending = (d: DB) =>
+  loanReview(d).count +
   d.sources.filter((s) => s.status === 'review').length +
   d.statements.filter((s) => !s.opened && difference(d, s)).length
 export const theme = (w: Wallet) => 'brand ' + (w.theme || w.id)
@@ -512,7 +514,7 @@ export function Home({ status, sync }: { status: string; sync: string }) {
   const horizon = endMonth(today.slice(0, 7)),
     r = projection(d, today, horizon)
   const items = active(d)
-    .filter((t) => t.kind !== 'Opening' && day(t).startsWith(period))
+    .filter((t) => !['Opening', 'Loan opening'].includes(t.kind) && day(t).startsWith(period))
     .reverse()
     .sort((a, b) => day(b).localeCompare(day(a)))
   const last = d.statements

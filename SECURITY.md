@@ -15,7 +15,7 @@ The app processes personal records on a single device. It cannot log into banks,
 
 ## v2 safeguards
 
-The original origin, database and envelope contract remain in place. Version 4 refers to the decrypted data model. The pre-unlock download copies the existing ciphertext. No server backup is created. IndexedDB also holds the local PIN key, wrapper and retry state. Large imports and encryption use same-origin dedicated workers and transient structured clones. Browser memory reclamation is outside the app's control.
+The original origin, database and envelope contract remain in place. Version 5 refers to the decrypted data model. The pre-unlock download copies the existing ciphertext. No server backup is created. IndexedDB also holds the local PIN key, wrapper and retry state. Large imports and encryption use same-origin dedicated workers and transient structured clones. Browser memory reclamation is outside the app's control.
 
 The eye removes amount-bearing components, charts, titles and dialogs. It leaves the session open. Use Lock now before sharing or leaving the phone. Choose only small, trusted local icons. They become part of the encrypted backup. Restrict statement imports to necessary financial fields. Reports and journals are plaintext files after explicit confirmation. Never save them to a public folder.
 

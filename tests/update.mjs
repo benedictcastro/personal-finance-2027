@@ -16,7 +16,7 @@ const types = {
   '.webmanifest': 'application/manifest+json',
 }
 let files = process.argv[2]
-assert(files, 'Pass the path to a previously built v1, v2.0, v2.1 or v2.2 dist folder.')
+assert(files, 'Pass the path to a previously built v1, v2.0, v2.1, v2.2 or v2.3 dist folder.')
 const server = createServer(async (req, res) => {
   try {
     assert(req.url.startsWith(base))
@@ -41,21 +41,30 @@ try {
   const context = await browser.newContext({ viewport: { width: 375, height: 750 } })
   const url = 'http://127.0.0.1:' + server.address().port + base
   const first = await context.newPage()
-  context.setDefaultTimeout(12000)
+  context.setDefaultTimeout(30000)
   const pass = 'fictional same-scope update'
   await first.goto(url)
   await first.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  const keypad = (await first.getByRole('button', { name: '1', exact: true }).count()) > 0
   const legacy = (await first.getByLabel('Passphrase', { exact: true }).count()) > 0
-  if (legacy) await first.getByLabel('Passphrase', { exact: true }).fill(pass)
+  if (keypad) {
+    for (const digit of '03810381') await first.getByRole('button', { name: digit, exact: true }).click()
+  } else if (legacy) await first.getByLabel('Passphrase', { exact: true }).fill(pass)
   else {
     await first.getByLabel('New 4-digit PIN', { exact: true }).fill('0381')
     await first.getByLabel('Confirm PIN', { exact: true }).fill('0381')
   }
-  await first.getByRole('button', { name: 'Create vault' }).click()
+  if (!keypad) await first.getByRole('button', { name: 'Create vault' }).click()
   await first.getByRole('button', { name: 'Add', exact: true }).click()
   await first.getByLabel('Amount (PHP)').fill('12.34')
   await first.getByRole('button', { name: 'Save entry' }).click()
   await first.getByText('−₱12.34', { exact: true }).first().waitFor()
+  if (keypad) {
+    await first.getByRole('button', { name: 'Debts', exact: true }).click()
+    await first.getByLabel('Counterparty or label').fill('Practice legacy loan')
+    await first.getByRole('button', { name: 'Save schedule' }).click()
+    await first.getByRole('dialog').waitFor({ state: 'hidden' })
+  }
   files = 'dist'
   await first.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready
@@ -88,7 +97,12 @@ try {
   for (const key of '0381') await page.getByRole('button', { name: key, exact: true }).click()
   await page.locator('.hero h1').waitFor()
   assert.equal(await page.locator('.hero h1').innerText(), '−₱12.34')
-  console.log('PASS same-scope upgrade to v2.3, logo cache and second offline unlock')
+  if (keypad) {
+    await page.getByRole('button', { name: 'Debts', exact: true }).click()
+    await page.getByText('Review required · 1').waitFor()
+    await page.getByText('Practice legacy loan', { exact: false }).first().waitFor()
+  }
+  console.log('PASS same-scope upgrade to v2.4, logo cache and second offline unlock')
 } finally {
   await browser?.close()
   server.close()

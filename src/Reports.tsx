@@ -1,3 +1,4 @@
+import { amount, loanState } from './loans'
 import { useState } from 'react'
 import {
   active,
@@ -92,7 +93,7 @@ export function Reports() {
       </>
     )
   const matches = (e: Entry) =>
-    (!account || account === e.wallet || account === e.to) &&
+    (!account || (e.kind !== 'Loan opening' && (account === e.wallet || account === e.to))) &&
     (!filter || filter === e.category || filter === e.split?.category)
   const entries = active(d).filter(matches)
   const slice = entries.filter((e) => day(e) >= from && day(e) <= end)
@@ -191,6 +192,20 @@ export function Reports() {
     blocks.push({
       title: 'Outstanding principal · ' + end,
       rows: d.debts.map((b) => [b.name, principal(d, b, end).open]),
+    })
+    blocks.push({
+      title: 'Loan contracts · through ' + end,
+      rows: d.debts.flatMap((b) => {
+        if (!b.contract) return []
+        const state = loanState(b.contract, end)
+        if (!state.issued) return []
+        return [
+          [b.name + ' · Remaining contract', amount(state.remaining)],
+          [b.name + ' · Principal paid', state.paid.principal],
+          [b.name + ' · Interest paid', state.paid.interest],
+          [b.name + ' · Fees paid', state.paid.fees + b.contract.upfront],
+        ] as [string, number][]
+      }),
     })
     blocks.push({
       title: 'Reconciliation differences',

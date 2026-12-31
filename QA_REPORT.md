@@ -1,3 +1,30 @@
+# Personal Finance 2027 v2.4 verification
+
+[Mobile views](evidence/v2.4/) · [Loan guide](LOAN_MANAGEMENT.md) · [Release workflow](https://github.com/benedictcastro/personal-finance-2027/actions)
+
+All tests use fictional records, isolated browser storage and local encryption. The suite contains 56 unit tests and 24 browser scenarios repeated in Chromium and WebKit. No personal vault, real loan account, bank API or mailbox is required.
+
+| Area | Checks and expected outcomes |
+| --- | --- |
+| Loan setup | Opening with no history posts only opening equity against Loans. Dated batch and undated summary give the same liability with no wallet movement. Bad totals, duplicate references and invented summary dates fail. |
+| Receipt | An unfunded plan creates no transactions. A ₱400 principal with a ₱25 upfront fee adds ₱375 across wallets and ₱400 of debt, with zero income. Both withheld and separately paid fees are covered. A second receipt fails. |
+| Calendar | Daily, weekly, twice monthly, 5/20, 15/month-end, January 30/31, leap and non-leap February, explicit month-end, edited dates and centavo remainders. |
+| Payments | Partial, late, advance, multi-term, separate charges, principal-only, duplicate submissions, excess allocation, full settlement, reversals and locked statements. An early principal payoff can leave interest and fees due. |
+| Accounting | Each transaction balances. A combined debit correction leaves cash unchanged. New combined evidence waits for review. A replaced bill is counted once. An installment contributes its unpaid amount to forecasts. |
+| Editing | A new weekly tail retains previous paid identifiers and entries. A principal change or replacement of allocated rows fails. A change reason and previous rows remain available. |
+| Migration | Schema 4 loans await review with their old terms and balances. Matching the fictional original receipt and payments preserves entry identity. Encrypted restore checks allocation integrity and rejects changed totals. |
+| Device workflows | Separate setup modes, manual dates, preview, funding, payment confirmation, calendar, offline unlock, encrypted backup and restore, review matching, compact layout and dark mode. |
+
+The mobile example posts ₱10,000 and allocates a ₱1,600 payment across two installments. The expected closing wallet is ₱8,400, outstanding principal ₱8,600, interest paid ₱200 and remaining contract ₱9,400. The example also verifies restoration with a different PIN.
+
+The demo review badge includes the two previously unassigned loan entries as well as one pending import. The initial UI tests expected just the import. Updated tests check all three, removal of one review item, and the separate matching path back to one pending import without changing the ₱64,652.35 demo balance.
+
+## Reproduce
+
+Use Node 24. Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, `npx playwright install --with-deps chromium webkit`, `npm run e2e` and `node tests/subpath.mjs`. To exercise an in-place update, pass a trusted previous build to `node tests/update.mjs path/to/old/dist`. Local update checks passed for v2.1, v2.2 and v2.3 in Chromium and v2.3 in WebKit. The v2.3 test creates a prior loan schedule, upgrades, reopens offline and verifies its review flag and the unchanged cash balance.
+
+These automated checks do not establish behavior on physical iPhone hardware, long-term browser storage retention, lender-specific interest rules or results for owner records. Verify your own agreement against the preview and retain an independent encrypted backup.
+
 # Personal Finance 2027 v2.3 verification
 
 [Unlock screen](evidence/v2.3/unlock.png) · [Partial entry](evidence/v2.3/entry.png)

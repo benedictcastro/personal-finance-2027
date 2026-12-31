@@ -1,4 +1,4 @@
-# Personal Finance 2027 · v2.3 technical specification
+# Personal Finance 2027 · v2.4 technical specification
 
 ## 1. Platform and data model
 
@@ -77,9 +77,30 @@ Review inbox groups unknown category, ambiguous duplicates, unmatched transfers,
 - Files are parsed in dedicated local workers. Large previews and snapshot validation, encryption and decryption use a separate records worker. The worker has no storage authority. Commit requires the preview revision to match the current audit length. Only the foreground app publishes a new encrypted snapshot. Device memory and browser quotas remain practical limits.
 - Matching checks source identity, reference, direction, amount, wallet and time window. Compatible own-account pairs with delayed posting dates generate two linked evidence legs through clearing. Same-day pairs form one transfer. Independent fees remain expenses. Ambiguity stays in review. Gmail attempts persist separately from success. A partial response never advances the last-success cursor.
 - A schedule generates finite date-keyed occurrences when created, resumed and checked on unlock. Fixed schedules generate up to 600 dates. An open-ended schedule keeps a rolling 12-month horizon. An automatic extension that meets an overlapping bill or payday stops before the conflict and marks it for review. Daily and weekly use UTC calendar offsets on Manila date strings. Twice-monthly uses two ordered month days, clamped to distinct available days. A month offset always applies to the original anchor. Skips retain keys. Generating reminders never posts real transactions. An explicit accrual and its linked clearances still use the original journal policy.
-- Named loans, cards and receivables derive issued, repaid and open principal from linked entries. A full card purchase recognizes expense once. Scheduled principal uses oldest-first repayment coverage. Due forecasts include any expected fee and interest per open installment. No actual interest is invented. Legacy unallocated transactions stay in the aggregate trial balance.
+- Legacy loan estimates, cards and receivables derive issued, repaid and open principal from linked entries. A full card purchase recognizes expense once. Scheduled principal uses oldest-first repayment coverage. Due forecasts include any expected fee and interest per open installment. No actual interest is invented. Legacy unallocated transactions stay in the aggregate trial balance.
 - Available funds subtract active reserves and due obligations from current cash. Projected liquid funds add only outstanding scheduled salary and subtract due obligations. Keep reservations independent of bills and avoid duplicate planning across modules. Investments are held at cost. Historical stocks use the closing posting date. Goal snapshots are labeled current.
 
-## 8. Verification
+## 8. Loan contracts and journal controls
+
+Schema 5 extends an existing debt with an optional structured contract. See `src/loanSchema.ts` for the persisted shape, `src/loans.ts` for scheduling and posting, and `src/domain.ts` for migration and double-entry validation. The account ID remains stable. The original terms of a converted schedule remain in legacyTerms. Contract rows have UUIDs and ISO dates. Their position gives the installment number. Payments store independent IDs, component allocations by row ID and ledger IDs. Status, payment dates, paid and remaining amounts are derived from active allocations. Superseded tails retain their previous rows, starting position, timestamp and agreement reference. A summary is a single undated allocation.
+
+| Event | Debit | Credit | Effect on liquid funds |
+| --- | --- | --- | --- |
+| Unconfirmed plan or schedule revision | None | None | None |
+| Existing balance | Opening equity | Loans | None |
+| Gross proceeds | Receiving wallet | Loans | Increase |
+| Withheld or separately paid fee | Expense / Bank charges | Receiving or fee wallet | Decrease |
+| Principal payment | Loans | Repayment wallet | Decrease |
+| Interest payment | Expense / Interest | Repayment wallet | Decrease |
+| Scheduled fee paid | Expense / Bank charges | Repayment wallet | Decrease |
+| Prior payment or exact ledger match | None | None | None |
+
+Opening liability equals original principal less validated pre-opening principal. An opening journal carries the default wallet identifier for context but posts no wallet line. A matched original receipt and opening recognition are mutually exclusive. Payments from ledger opening onward must post or match actual ledger entries. One payment may own several entries. Each active entry can be claimed only once. Noncash openings are excluded from wallet movements and cash-flow totals. Reversal reopens evidence. Split corrections point to the previous transaction. All changes and associated audit events commit together on a validated encrypted draft.
+
+The schedule uses integer PHP centavos. A flat rate is expressed in basis points for the whole term. Interest is rounded half up using integer arithmetic. Regular totals and charge components are rounded down, with residual centavos settled in the final installment. Monthly anchors are calculated from the first date. Explicit month-end schedules use the day before the following month. Paired dates clamp to two distinct days. Calendar comparisons use Manila day strings.
+
+Forecast, safe-to-spend and payday planning share unpaid components from funded contracts. A covered duplicate bill is explicitly marked skipped and linked to its contract. An imported debit for the sum of payment legs or a net withheld receipt is held for review. Reconciliation still requires human confirmation. Actual income excludes borrowings. Loan cost reports show allocated interest and fees including confirmed history, while period expenses include only posted lines.
+
+## 9. Verification
 
 See [QA_REPORT.md](QA_REPORT.md) for reproducible checks and remaining physical-device and integration gates.

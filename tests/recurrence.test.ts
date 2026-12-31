@@ -163,7 +163,7 @@ test('schema 3 restore retains custom intervals, skips and monthly loan terms', 
   const v2 = await seal(session, { ...d, version: 3 } as unknown as DB)
   const restored = await unlock(secret, v2)
   expect(restored.migrated).toBe(true)
-  expect(restored.data.version).toBe(4)
+  expect(restored.data.version).toBe(5)
   expect(restored.data.series[0].frequency).toBe('interval')
   expect(restored.data.debts[0].frequency).toBe('monthly')
   expect(restored.data.bills).toEqual(d.bills)

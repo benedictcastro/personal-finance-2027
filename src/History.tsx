@@ -1,3 +1,6 @@
+import { loanReview } from './loans'
+import { installments } from './domain'
+import { Menu } from './ui'
 import { useMemo, useState, useDeferredValue } from 'react'
 import { CalendarDays, List, Inbox, Download, SlidersHorizontal } from 'lucide-react'
 import { balance, day, decimal, delta, difference, kinds, total, walletName, type Entry } from './domain'
@@ -5,7 +8,7 @@ import { Segmented, Activity, Empty, Period, useApp } from './ui'
 import { endMonth } from './planning'
 import { exportCSV } from './Plans'
 export function History({ wallet = '' }: { wallet?: string }) {
-  const { d, period, fmt, show } = useApp()
+  const { d, period, fmt, show, today } = useApp()
   const initial = {
     wallet,
     kind: '',
@@ -46,7 +49,7 @@ export function History({ wallet = '' }: { wallet?: string }) {
             date > (coverage.get(t.to || '') || '')) ||
           (f.status === 'Corrected' && !t.previous) ||
           (f.kind && t.kind !== f.kind) ||
-          (f.wallet && t.wallet !== f.wallet && t.to !== f.wallet) ||
+          (f.wallet && (t.kind === 'Loan opening' || (t.wallet !== f.wallet && t.to !== f.wallet))) ||
           (f.category && t.category !== f.category && t.split?.category !== f.category) ||
           date < f.from ||
           (f.end && date > f.end) ||
@@ -105,7 +108,14 @@ export function History({ wallet = '' }: { wallet?: string }) {
       </select>
     </label>
   )
+  const planned = calendar
+    ? d.debts
+        .filter((b) => b.contract && (!f.wallet || b.wallet === f.wallet))
+        .flatMap((b) => installments(d, b, today).filter((i) => i.date.startsWith(period)))
+        .sort((a, b) => a.date.localeCompare(b.date))
+    : []
   const n =
+    loanReview(d).count +
     d.sources.filter((s) => s.status === 'review').length +
     d.statements.filter((s) => !s.opened && difference(d, s)).length
   const label = (t: Entry) =>
@@ -212,22 +222,43 @@ export function History({ wallet = '' }: { wallet?: string }) {
             ))}
             {Array.from({ length: Number(endMonth(period).slice(-2)) }, (_, i) => {
               const day = period + '-' + String(i + 1).padStart(2, '0'),
-                stats = days.get(day)
+                stats = days.get(day),
+                due = planned.filter((i) => i.date === day)
               return (
                 <button
                   key={day}
                   aria-pressed={day === selected}
                   aria-label={
-                    day + ' ' + (stats ? stats.count + ' entries · net ' + fmt(stats.flow) : 'Empty')
+                    day +
+                    ' ' +
+                    (stats ? stats.count + ' entries · net ' + fmt(stats.flow) : 'Empty') +
+                    (due.length ? ' · Loan due ' + fmt(total(due.map((i) => i.amount))) : '')
                   }
                   onClick={() => select(selected === day ? '' : day)}
                 >
                   {i + 1}
                   {stats && <i />}
+                  {!!due.length && <i className="dueDot" />}
                 </button>
               )
             })}
           </div>
+        </>
+      )}
+      {planned.some((i) => !selected || i.date === selected) && (
+        <>
+          <h3>Scheduled loan payments</h3>
+          {planned
+            .filter((i) => !selected || i.date === selected)
+            .map((i) => (
+              <Menu
+                key={i.debt.id + i.date}
+                title={i.debt.name}
+                sub={i.date + ' · Unpaid'}
+                end={fmt(i.amount)}
+                action={() => show({ name: 'Debts & cards', id: i.debt.id })}
+              />
+            ))}
         </>
       )}
       {!list.length ? (

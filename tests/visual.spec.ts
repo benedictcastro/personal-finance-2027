@@ -61,7 +61,7 @@ test('fictional screen gallery, privacy, targets and safe areas', async ({ page:
     await snap('08-history')
     await press(p, 'Calendar')
     await snap('09-calendar')
-    await press(p, 'Review 1')
+    await press(p, 'Review 3')
     await snap('10-review')
     await press(p, 'Close')
     await press(p, 'Home')

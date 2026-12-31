@@ -308,12 +308,12 @@ export function Activity({ t, w, status }: { t: Entry; w?: string; status?: stri
         {title}
         {status && <small>{status}</small>}
         <small>
-          {day(t)} · {walletName(d, t.wallet)}
+          {day(t)} · {t.kind === 'Loan opening' ? 'Noncash' : walletName(d, t.wallet)}
           {transfer ? ' → ' + walletName(d, t.to!) : ''}
         </small>
       </span>
       <b className={plus ? 'gain' : ''}>
-        {transfer && !w ? '' : plus ? '+' : '−'}
+        {t.kind === 'Loan opening' || (transfer && !w) ? '' : plus ? '+' : '−'}
         {fmt(Math.abs(t.amount))}
       </b>
     </button>

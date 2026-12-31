@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-name="Personal_Finance_2027_v2.3.zip"
+name="Personal_Finance_2027_v2.4.zip"
 test -f dist/sw.js
 test -f dist/index.html
 git diff --quiet HEAD --

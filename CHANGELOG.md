@@ -1,3 +1,11 @@
+# 2.4.0 · Loan management
+
+- Added separate existing and new loan workflows, manual and computed schedules, preview, date overrides, fee treatment and explicit receipt confirmation.
+- Added dated history, CSV paste, undated opening summaries, ledger matching, grouped payment allocation, reversals and future restructuring.
+- Connected outstanding payments to the dashboard, calendar, wallet postings, forecasts, payday reserve, reporting and review inbox. Added explicit handling for duplicated bills and combined statement amounts.
+- Upgraded to schema 5 while retaining earlier vault and PIN formats. Existing loans and unassigned principal entries require review. See [migration](MIGRATION.md) before opening the update.
+- Added [mobile evidence](evidence/v2.4/), [loan instructions](LOAN_MANAGEMENT.md) and accounting and end-to-end regression tests.
+
 # 2.3.0 · PIN keypad
 
 - Tap a built-in number pad on setup and unlock. Four dots show progress and the fourth digit submits the PIN automatically.

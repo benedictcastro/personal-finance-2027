@@ -1,3 +1,4 @@
+import { loanReview } from './loans'
 import { useEffect, useState, useRef, type FormEvent } from 'react'
 import {
   active,
@@ -375,7 +376,7 @@ export function Review({ p }: { p: Panel }) {
             name="kind"
             label="Type"
             items={kinds.filter(
-              (k) => !['Accrual', 'Transfer', 'Opening', 'Bill clearance'].includes(k)
+              (k) => !['Accrual', 'Transfer', 'Loan opening', 'Opening', 'Bill clearance'].includes(k)
             )}
           />
           <Field name="category" label="Category" required />
@@ -487,12 +488,35 @@ export function Review({ p }: { p: Panel }) {
       </>
     )
   }
+  const loans = loanReview(d)
   const pending = d.sources.filter((s) => s.status === 'review')
   const discrepancies = d.statements.filter((s) => !s.opened && difference(d, s))
   const clearing = active(d).filter((t) => t.kind === 'In transit' || t.kind === 'From transit')
   return (
     <>
-      {!pending.length && !discrepancies.length && (
+      {!!loans.count && (
+        <>
+          <h3>Loan review · {loans.count}</h3>
+          {loans.legacy.map((b) => (
+            <Menu
+              key={b.id}
+              title={b.name}
+              sub="Confirm the original terms and allocations"
+              action={() => show({ name: 'Debts & cards' })}
+            />
+          ))}
+          {loans.loose.map((t) => (
+            <Menu
+              key={t.id}
+              title={t.kind + ' · ' + t.merchant}
+              sub={t.date + ' · Unassigned. Match in Loans.'}
+              end={fmt(t.amount)}
+              action={() => show({ name: 'Debts & cards' })}
+            />
+          ))}
+        </>
+      )}
+      {!loans.count && !pending.length && !discrepancies.length && (
         <Empty>No outstanding evidence or differences. Missing alerts may still leave gaps.</Empty>
       )}
       {discrepancies.map((s) => (

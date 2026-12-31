@@ -1,3 +1,4 @@
+import { Loans } from './Loans'
 import { Frequency, Timing, rule, saveSeries, rhythmLabel } from './Recurrence'
 import { occurrence } from './dates'
 import { useState } from 'react'
@@ -23,6 +24,7 @@ import {
   paid,
   post,
   report,
+  total,
   reserve,
   reserved,
   principal,
@@ -79,7 +81,7 @@ export function exportCSV(d: DB, name: string, period?: string) {
               e.date,
               day(e),
               e.kind,
-              walletName(d, e.wallet),
+              e.kind === 'Loan opening' ? 'Noncash' : walletName(d, e.wallet),
               e.merchant,
               e.category,
               e.reference,
@@ -203,8 +205,8 @@ export function PlanPanel({ p }: { p: Panel }) {
   if (p.name === 'Forecast') return <Forecast />
   if (p.name === 'Notes') return <Notes />
   if (p.name === 'Recurring') return <Recurring template={p.id} />
-  if (['Receivables', 'Debts & cards'].includes(p.name))
-    return <Debts receivables={p.name === 'Receivables'} />
+  if (p.name === 'Debts & cards') return <Loans initial={p.id} cards={<Debts receivables={false} />} />
+  if (p.name === 'Receivables') return <Debts receivables />
   const isBudget = p.name === 'Budgets'
   const bill = p.name === 'Bills',
     goal = p.name === 'Savings',
@@ -224,6 +226,7 @@ export function PlanPanel({ p }: { p: Panel }) {
   return (
     <>
       <p>{note}</p>
+      {pay && <PaydayReserve />}
       <div className="spread">
         <Period />
         {(bill || pay) && <button onClick={() => show({ name: 'Recurring' })}>Recurring</button>}
@@ -530,6 +533,24 @@ export function PlanPanel({ p }: { p: Panel }) {
   )
 }
 
+function PaydayReserve() {
+  const { d, fmt, today, show } = useApp()
+  const next = nextPay(d, today),
+    end = next && next.date > today ? next.date : endMonth(today.slice(0, 7))
+  const plan = projection(d, today, end)
+  const loans = plan.payments.filter((p) => p.route === 'Debts & cards')
+  return loans.length ? (
+    <div className="loanInline">
+      <Menu
+        title="Loans & cards"
+        sub={'Set aside through ' + end + ' · included in obligations'}
+        end={fmt(total(loans.map((p) => p.amount)))}
+        action={() => show({ name: 'Debts & cards' })}
+      />
+      <small>Safe after all obligations · {fmt(plan.safe)}</small>
+    </div>
+  ) : null
+}
 function Forecast() {
   const { d, fmt, today } = useApp(),
     [horizon, set] = useState(endMonth(today.slice(0, 7)))
@@ -796,10 +817,10 @@ function Recurring({ template }: { template?: string }) {
 }
 function Debts({ receivables }: { receivables: boolean }) {
   const { d, change, fmt, today, show } = useApp(),
-    [kind, choose] = useState(receivables ? 'Receivable' : 'Loan')
+    kind = receivables ? 'Receivable' : 'Card'
   const [frequency, setFrequency] = useState('monthly')
   const ledger = report(d, '', today)
-  const records = d.debts.filter((b) => (b.kind === 'Receivable') === receivables)
+  const records = d.debts.filter((b) => !b.contract && (b.kind === 'Receivable') === receivables)
   return (
     <>
       <div className="debtSummary">
@@ -933,7 +954,7 @@ function Debts({ receivables }: { receivables: boolean }) {
         )
       })}
       <details className="newDebt" open={!records.length}>
-        <summary>New {receivables ? 'receivable' : 'loan or card'}</summary>
+        <summary>New {receivables ? 'receivable' : 'credit card'}</summary>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -949,7 +970,7 @@ function Debts({ receivables }: { receivables: boolean }) {
               check(statement === undefined || statement >= 0, 'Check statement amount.')
               x.debts.push({
                 id: uid(),
-                kind: kind as 'Loan' | 'Card' | 'Receivable',
+                kind,
                 name: f('name'),
                 ...rule(f),
                 start: f('start'),
@@ -969,9 +990,6 @@ function Debts({ receivables }: { receivables: boolean }) {
           }}
         >
           <div className="pair">
-            {!receivables && (
-              <Select name="kind" label="Account type" items={['Loan', 'Card']} onChange={choose} />
-            )}
             <Choose label={receivables ? 'Receive in' : 'Pay from'} optional value="" />
           </div>
           <div className="pair">

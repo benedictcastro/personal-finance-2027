@@ -87,6 +87,7 @@ test('opening summary, historical balance and reversal control', async ({ page: 
   await field(p, 'summaryinterest').fill('300')
   await tap(p, 'Preview schedule')
   await tap(p, 'Save existing loan')
+  await expect(p.getByText('Payment schedule · 10', { exact: true })).toBeVisible()
   await expect(p.locator('.hero h1')).toHaveText('₱0.00')
   await expect(p.locator('.loanStats')).toContainText('₱7,000.00')
   await tap(p, 'Record payment')

@@ -48,9 +48,7 @@ try {
         ).join('\n')
     )
     await p.goto(url)
-    await p.getByLabel('New 4-digit PIN', { exact: true }).fill('0381')
-    await p.getByLabel('Confirm PIN', { exact: true }).fill('0381')
-    await tap('Create vault')
+    for (const key of '03810381') await tap(key)
     await tap('Settings')
     await p.getByText('Import statement').click()
     let start = Date.now()
@@ -66,9 +64,8 @@ try {
     await p.getByRole('dialog').waitFor({ state: 'hidden' })
     const save = Date.now() - start
     await p.reload()
-    await p.getByLabel('4-digit PIN', { exact: true }).fill('0381')
     start = Date.now()
-    await tap('Unlock')
+    for (const key of '0381') await tap(key)
     await p.locator('.hero h1').waitFor()
     const load = Date.now() - start
     assert.equal(

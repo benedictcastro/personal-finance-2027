@@ -1,13 +1,17 @@
 # Upgrading and recovering the local vault
 
-## Before updating
+## Already using a PIN
+
+The v2.3 number pad accepts your v2.2 PIN and uses the same vault and recovery code. Keep the original installation and website data. After installing the update, tap your four digits to unlock. If you see a setup prompt unexpectedly, stop and check which browser or Home Screen installation you opened. Use **Forgot PIN?** for encrypted export and restore.
+
+## Upgrading a passphrase vault
 
 1. Open the existing installed app from the usual Home Screen icon. Check the installation, last activity and wallet totals. In Settings choose Encrypted backup. Verify the file in Files. Keep two private copies and your passphrase. Never send this file to GitHub, a chat or a support ticket.
 2. Restore a copy in a separate trusted browser profile using a verified build. Compare every wallet and pocket, paid bills, savings, verified dates, review items, evidence and audit history. Use fictional data for shared previews.
 3. Keep the same HTTPS origin and path. Do not remove the icon, clear website data or switch Pages sources during rollout. Close every window of the app before reopening it online. Allow the new service worker to take control. A second launch may be required.
-4. On the v2.2 unlock screen choose **Export encrypted vault** before the first unlock. This downloads the current stored envelope without opening or modifying it. Label it with the date and keep it private.
+4. On the v2.3 passphrase conversion screen choose **Export encrypted vault** before the first unlock. This downloads the current stored envelope without opening or modifying it. Label it with the date and keep it private.
 
-## First unlock
+## First unlock with a passphrase
 
 Enter the current passphrase once, choose and confirm a unique four-digit PIN and tap **Set PIN and unlock**. The PIN works only in this installation. Keep the original passphrase with your private records for older exports.
 

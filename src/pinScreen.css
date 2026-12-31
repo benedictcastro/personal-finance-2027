@@ -1,0 +1,188 @@
+.pinScreen {
+  --tone: color-mix(in srgb, var(--paper) 56%, var(--tint));
+  display: grid;
+  grid-template-rows: minmax(min-content, 51fr) minmax(min-content, 49fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--paper);
+  text-align: center;
+}
+.pinScreen button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pinTop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 20px 0;
+  margin-inline: auto;
+  width: min(100%, 520px);
+}
+.pinTools,
+.pinScreen article header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+}
+.pinTools button:last-child {
+  margin-left: auto;
+}
+.pinTools button,
+.pinLinks button {
+  font-size: 0.94rem;
+  font-weight: 500;
+}
+.pinBrand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: clamp(1.18rem, 5.6vw, 1.55rem);
+  letter-spacing: -0.045em;
+}
+.pinBrand b {
+  color: var(--action);
+}
+.pinBrand .art {
+  height: auto;
+  margin: 0;
+  box-shadow: none;
+  width: clamp(42px, 6.6dvh, 62px);
+  aspect-ratio: 1;
+  border-radius: 25%;
+}
+.pinTop h2 {
+  font-weight: 600;
+  font-size: 1.47rem;
+  letter-spacing: -0.035em;
+}
+.pinPrompt p {
+  margin: 0;
+  font-size: 1.04rem;
+}
+.pinDots {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 29px;
+  padding: 21px 0 12px;
+}
+.pinDots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.6px solid color-mix(in srgb, var(--action) 60%, transparent);
+}
+.pinDots i.filled {
+  background: var(--action);
+}
+.pinDots span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pinNote {
+  min-height: clamp(36px, 6.5dvh, 65px);
+  padding: 4px 0 8px;
+}
+.pinNote p {
+  font-size: 0.87rem;
+}
+.pinNote [role='alert'] {
+  color: var(--error);
+  font-weight: 500;
+  background: none;
+  padding: 0;
+  margin: 0;
+}
+.pinLower {
+  background: var(--tone);
+  border-radius: 32px 32px 0 0;
+  padding: clamp(8px, 2dvh, 20px) 10px calc(12px + var(--safe));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 2.1dvh, 22px);
+}
+.pinKeys {
+  width: min(100%, 460px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, minmax(46px, 1fr));
+  flex: 1;
+}
+.pinKeys button {
+  font-size: 1.82rem;
+  line-height: 1;
+  font-weight: 500;
+  color: var(--ink);
+  border-radius: 22px;
+}
+.pinKeys button:nth-child(10) {
+  grid-column: 2;
+}
+.pinKeys button:active {
+  background: var(--tint);
+  transform: scale(0.94);
+}
+.pinKeys button:disabled {
+  opacity: 0.55;
+}
+.pinLinks {
+  width: min(100%, 385px);
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  align-items: center;
+}
+.pinLinks::before {
+  content: '';
+  height: 20px;
+  background: color-mix(in srgb, var(--action) 24%, transparent);
+  grid-area: 1/2;
+}
+.pinLinks button {
+  padding: 0 6px;
+}
+.pinScreen article {
+  text-align: left;
+}
+.pinScreen article .link {
+  width: 100%;
+  margin-bottom: 10px;
+}
+@media (max-height: 650px) {
+  .pinTop {
+    gap: 8px;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pinDots {
+    padding: 14px 0 6px;
+  }
+  .pinTop h2 {
+    font-size: 1.25rem;
+  }
+  .pinKeys button {
+    font-size: 1.55rem;
+  }
+  .pinLower {
+    gap: 4px;
+    padding-top: 6px;
+    padding-bottom: calc(6px + var(--safe));
+  }
+}
+@media (min-width: 720px) and (min-height: 600px) {
+  .pinScreen {
+    max-width: 480px;
+    min-height: min(880px, 100dvh);
+    margin: auto;
+    box-shadow: var(--shadow);
+  }
+}

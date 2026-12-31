@@ -13,13 +13,14 @@ import {
   type StoredVault,
 } from './vault'
 import { makePinLock, recoveryCode, verifyPin, validatePin, type PinLock } from './pin'
-import { NewPin, PinField } from './PinFields'
+import { NewPin } from './PinFields'
 import { compute } from './worker'
 import { stamp, migrate, type DB } from './domain'
 import { demo } from './demo'
 import App from './App'
 import './style.css'
 import './v2.css'
+import PinScreen from './PinScreen'
 
 const errorText = (e: unknown) =>
   e instanceof Error && e.name === 'Error'
@@ -121,52 +122,63 @@ function Root() {
     file.cipher?.length > 1000000
       ? compute<Awaited<ReturnType<typeof unlock>>>({ task: 'unlock', pass, file })
       : unlock(pass, file)
-  const pinOnly = !!stored?.pinId && !restore
   const legacy = !!stored && !stored.pinId && !restore
-  function start(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const form = e.currentTarget
-    const fd = new FormData(form)
-    const pin = String(fd.get('pin'))
-    void run(async () => {
-      if (pinOnly && stored?.pinId) {
+  function exportVault() {
+    if (!stored) return
+    const { v, iterations, salt, iv, cipher } = stored
+    download(
+      legacy ? 'Finance-before-PIN.backup.json' : 'Finance.backup.json',
+      JSON.stringify({ v, iterations, salt, iv, cipher })
+    )
+  }
+  function restoreBackup() {
+    setVisible(false)
+    setRestore(true)
+    setError('')
+  }
+  function exploreDemo() {
+    void run(async () => setActive({ data: await demo() }))
+  }
+  async function enroll(pin: string, previous?: DB) {
+    const code = recoveryCode()
+    const fresh = await create(code)
+    const data = previous ?? fresh.data
+    data.settings.backup = ''
+    const binding = await makePinLock(pin, code)
+    await persist(data, fresh.session, binding)
+    setActive({ session: fresh.session, data, code })
+  }
+  function submitPin(pin: string, confirmation?: string) {
+    return run(async () => {
+      if (stored?.pinId) {
         const code = await verifyPin(pin, stored.pinId)
         const item = await openVault(code, stored)
         if (item.migrated) await persist(item.data, item.session)
         setActive({ ...item, code })
-      } else {
-        validatePin(pin, String(fd.get('confirmPin')))
-        const pass = String(fd.get('pass'))
-        let previous
-        if (restore) {
-          const file = fd.get('backup') as File
-          previous = await openVault(pass, JSON.parse(await file.text()))
-          if (
-            stored &&
-            !confirm('Replace this vault with the verified backup? Export your current vault first.')
-          )
-            return
-        } else if (stored) {
-          previous = await openVault(pass, stored)
-        }
-        const code = recoveryCode()
-        const fresh = await create(code)
-        const data = previous?.data ?? fresh.data
-        data.settings.backup = ''
-        const binding = await makePinLock(pin, code)
-        await persist(data, fresh.session, binding)
-        setActive({ session: fresh.session, data, code })
+      } else if (!stored) {
+        validatePin(pin, confirmation ?? '')
+        await enroll(pin)
       }
+    })
+  }
+  function start(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const fd = new FormData(e.currentTarget)
+    const pin = String(fd.get('pin'))
+    void run(async () => {
+      validatePin(pin, String(fd.get('confirmPin')))
+      const pass = String(fd.get('pass'))
+      const file = restore ? JSON.parse(await (fd.get('backup') as File).text()) : stored
+      const previous = await openVault(pass, file)
+      if (
+        restore &&
+        stored &&
+        !confirm('Replace this vault with the verified backup? Export your current vault first.')
+      )
+        return
+      await enroll(pin, previous.data)
       setVisible(false)
       setRestore(false)
-    }).then((ok) => {
-      if (!ok && pinOnly && form.isConnected) {
-        const input = form.querySelector('input')
-        if (input) {
-          input.value = ''
-          input.focus()
-        }
-      }
     })
   }
   const revision = epoch.current
@@ -214,6 +226,20 @@ function Root() {
       />
     )
 
+  if (ready && !restore && !legacy)
+    return (
+      <PinScreen
+        returning={!!stored}
+        submit={submitPin}
+        busy={busy}
+        error={error}
+        clearError={() => setError('')}
+        update={update}
+        onRestore={restoreBackup}
+        onExport={exportVault}
+        onDemo={exploreDemo}
+      />
+    )
   return (
     <main className="welcome">
       <img className="art" src="./icon-180.png" alt="" />
@@ -225,11 +251,7 @@ function Root() {
           <p>
             {restore
               ? 'Choose your backup and enter its recovery code or original passphrase. Set a PIN for this device.'
-              : legacy
-                ? 'Enter your current passphrase once to switch this vault to a 4-digit PIN.'
-                : pinOnly
-                  ? 'Welcome back. Unlock your private vault.'
-                  : 'Choose a 4-digit PIN for your private vault.'}
+              : 'Enter your current passphrase once to switch this vault to a 4-digit PIN.'}
           </p>
         )}
         {update && <p>Update ready. Close all app windows and reopen.</p>}
@@ -237,17 +259,7 @@ function Root() {
         {ready ? (
           <form key={String(restore)} onSubmit={start}>
             {stored && !restore && (
-              <button
-                className="link export"
-                type="button"
-                onClick={() => {
-                  const { v, iterations, salt, iv, cipher } = stored
-                  download(
-                    legacy ? 'Finance-before-PIN.backup.json' : 'Finance.backup.json',
-                    JSON.stringify({ v, iterations, salt, iv, cipher })
-                  )
-                }}
-              >
+              <button className="link export" type="button" onClick={exportVault}>
                 Export encrypted vault
               </button>
             )}
@@ -275,26 +287,12 @@ function Root() {
                 </button>
               </div>
             )}
-            {pinOnly ? (
-              <PinField />
-            ) : (
-              <>
-                <NewPin />
-                <p className="pinTip">
-                  Use a unique PIN. Save your backup and recovery code in Settings after setup.
-                </p>
-              </>
-            )}
+            <NewPin />
+            <p className="pinTip">
+              Use a unique PIN. Save your backup and recovery code in Settings after setup.
+            </p>
             <button disabled={busy} className="primary">
-              {busy
-                ? 'Please wait…'
-                : restore
-                  ? 'Restore vault'
-                  : legacy
-                    ? 'Set PIN and unlock'
-                    : pinOnly
-                      ? 'Unlock'
-                      : 'Create vault'}
+              {busy ? 'Please wait…' : restore ? 'Restore vault' : 'Set PIN and unlock'}
             </button>
           </form>
         ) : (
@@ -315,23 +313,11 @@ function Root() {
           </button>
         ) : (
           <>
-            <button
-              className="link"
-              disabled={busy}
-              onClick={() => run(async () => setActive({ data: await demo() }))}
-            >
+            <button className="link" disabled={busy} onClick={exploreDemo}>
               <SquarePlay />
               Explore demo
             </button>
-            <button
-              className="link"
-              disabled={busy || !ready}
-              onClick={() => {
-                setVisible(false)
-                setRestore(true)
-                setError('')
-              }}
-            >
+            <button className="link" disabled={busy || !ready} onClick={restoreBackup}>
               <CloudUpload />
               Restore backup
             </button>

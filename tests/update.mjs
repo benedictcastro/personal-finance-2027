@@ -16,7 +16,7 @@ const types = {
   '.webmanifest': 'application/manifest+json',
 }
 let files = process.argv[2]
-assert(files, 'Pass the path to a previously built v1, v2.0 or v2.1 dist folder.')
+assert(files, 'Pass the path to a previously built v1, v2.0, v2.1 or v2.2 dist folder.')
 const server = createServer(async (req, res) => {
   try {
     assert(req.url.startsWith(base))
@@ -45,7 +45,12 @@ try {
   const pass = 'fictional same-scope update'
   await first.goto(url)
   await first.evaluate(() => navigator.serviceWorker.ready.then(() => true))
-  await first.getByLabel('Passphrase', { exact: true }).fill(pass)
+  const legacy = (await first.getByLabel('Passphrase', { exact: true }).count()) > 0
+  if (legacy) await first.getByLabel('Passphrase', { exact: true }).fill(pass)
+  else {
+    await first.getByLabel('New 4-digit PIN', { exact: true }).fill('0381')
+    await first.getByLabel('Confirm PIN', { exact: true }).fill('0381')
+  }
   await first.getByRole('button', { name: 'Create vault' }).click()
   await first.getByRole('button', { name: 'Add', exact: true }).click()
   await first.getByLabel('Amount (PHP)').fill('12.34')
@@ -61,26 +66,29 @@ try {
   const page = await context.newPage()
   await page.waitForTimeout(600)
   await page.goto(url)
-  await page.getByRole('button', { name: 'Export encrypted vault' }).waitFor()
+  await page.getByRole('button', { name: legacy ? 'Export encrypted vault' : 'Forgot PIN?' }).waitFor()
   await page.waitForFunction(async () => (await caches.keys()).length === 1)
   assert(
     await page.evaluate(
       async () => !!(await caches.match(new URL('./logos/gcash.png', location.href).href))
     )
   )
-  await page.getByLabel('Current passphrase').fill(pass)
-  await page.getByLabel('New 4-digit PIN', { exact: true }).fill('0381')
-  await page.getByLabel('Confirm PIN', { exact: true }).fill('0381')
-  await page.getByRole('button', { name: 'Set PIN and unlock' }).click()
+  if (legacy) {
+    await page.getByLabel('Current passphrase').fill(pass)
+    await page.getByLabel('New 4-digit PIN', { exact: true }).fill('0381')
+    await page.getByLabel('Confirm PIN', { exact: true }).fill('0381')
+    await page.getByRole('button', { name: 'Set PIN and unlock' }).click()
+  } else {
+    for (const key of '0381') await page.getByRole('button', { name: key, exact: true }).click()
+  }
   await page.getByRole('button', { name: 'Plan', exact: true }).waitFor()
   assert.equal(await page.locator('.hero h1').innerText(), '−₱12.34')
   await context.setOffline(true)
   await page.reload()
-  await page.getByLabel('4-digit PIN', { exact: true }).fill('0381')
-  await page.getByRole('button', { name: 'Unlock' }).click()
+  for (const key of '0381') await page.getByRole('button', { name: key, exact: true }).click()
   await page.locator('.hero h1').waitFor()
   assert.equal(await page.locator('.hero h1').innerText(), '−₱12.34')
-  console.log('PASS same-scope upgrade to v2.2, logo cache and second offline unlock')
+  console.log('PASS same-scope upgrade to v2.3, logo cache and second offline unlock')
 } finally {
   await browser?.close()
   server.close()

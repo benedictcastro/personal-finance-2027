@@ -346,7 +346,7 @@ export default function App({
           end this session.
         </p>
       </details>
-      <p>Personal Finance 2027 · v2.2 · PHP · Manila</p>
+      <p>Personal Finance 2027 · v2.3 · PHP · Manila</p>
     </>
   )
   function panel(page: Panel) {

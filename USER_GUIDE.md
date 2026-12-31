@@ -2,7 +2,9 @@
 
 ### Unlock and change your PIN
 
-Choose four digits, including leading zeros if needed. Avoid birthdays and never reuse a banking PIN. Existing users should export the encrypted vault, enter their previous passphrase once and set the PIN. See [upgrade instructions](MIGRATION.md). After setup only the PIN is needed to unlock. Five failed attempts trigger a 30-second delay. Further incorrect attempts increase the delay. Settings → Change PIN requires the current PIN and locks the app on success. It keeps your backup recovery code.
+New installation? Tap four digits on the number pad, then enter the same four digits again to create your vault. Leading zeros work. Save a backup and recovery code in Settings.
+
+Already using a PIN? The same four digits work. One dot fills per digit. Use the delete key for corrections. The app checks the fourth digit automatically. A physical keyboard also works. For encrypted export or restore, tap **Forgot PIN?**. Avoid birthdays and never reuse a banking PIN. Users with older passphrase vaults should export the encrypted vault, enter their previous passphrase once and set the PIN. See [upgrade instructions](MIGRATION.md). After setup only the PIN is needed to unlock. Five failed attempts trigger a 30-second delay. Further incorrect attempts increase the delay. Settings → Change PIN requires the current PIN and locks the app on success. It keeps your backup recovery code.
 
 ### Start with records you can verify
 
@@ -65,6 +67,6 @@ Exact fictional descriptors such as TRANSPORT, RESTAURANT and PAYROLL and wallet
 
 ### Protect your vault
 
-Use Settings → Encrypted backup at least weekly and after imports. The app records a request, not proof that Files saved the download. Verify file size and restore on a separate installation. Keep at least two generations. Save your recovery code separately from the file. The PIN alone cannot restore an export. Lock now, choose Restore backup, select the encrypted JSON, enter the matching recovery code or the original passphrase for older backups, set a PIN and confirm replacement only after safeguarding the newer vault. Each restore generates a new code for future backups. Save it and download a fresh backup. There is no merge or password reset. A bad password, corruption or unsupported schema leaves current data intact.
+Use Settings → Encrypted backup at least weekly and after imports. The app records a request, not proof that Files saved the download. Verify file size and restore on a separate installation. Keep at least two generations. Save your recovery code separately from the file. The PIN alone cannot restore an export. Lock now, choose Forgot PIN? → Restore backup, select the encrypted JSON, enter the matching recovery code or the original passphrase for older backups, set a PIN and confirm replacement only after safeguarding the newer vault. Each restore generates a new code for future backups. Save it and download a fresh backup. There is no merge or password reset. A bad password, corruption or unsupported schema leaves current data intact.
 
 If a save fails, check storage and reload after closing other app windows. Recheck the last action before retrying. For missing data verify the installation and origin before entering anything. Never clear website data or reinstall without a verified backup. For updates close all windows and reopen online. A stale offline shell may require a second launch. Lock and leave the app before sharing the phone. Local deletion uses Settings → Erase local vault → type ERASE. Remove backups, exports, Gmail captures and collector access separately.

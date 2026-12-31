@@ -1,3 +1,9 @@
+# 2.3.0 · PIN keypad
+
+- Tap a built-in number pad on setup and unlock. Four dots show progress and the fourth digit submits the PIN automatically.
+- Use Need help? or Forgot PIN? for recovery and encrypted export. Existing PINs and backup codes are unchanged.
+- Added physical keyboard support and a compact layout for smaller screens.
+
 # 2.2.0 · four-digit PIN
 
 - Unlock with a masked four-digit PIN on this installation. Change it in Settings. Repeated incorrect entries trigger increasing delays.

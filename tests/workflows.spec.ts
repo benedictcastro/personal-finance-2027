@@ -6,9 +6,7 @@ const button = (p: Page, name: string) => p.getByRole('button', { name, exact: t
 const press = (p: Page, name: string) => button(p, name).click()
 async function start(p: Page) {
   await p.goto('/')
-  await p.getByLabel('New 4-digit PIN', { exact: true }).fill('0381')
-  await p.getByLabel('Confirm PIN', { exact: true }).fill('0381')
-  await press(p, 'Create vault')
+  for (const key of '03810381') await press(p, key)
   await expect(p.locator('.hero')).toBeVisible()
 }
 async function stored(p: Page, file?: Envelope) {
@@ -51,7 +49,7 @@ test('migrate in place, fail atomically on storage error and reject tampered res
   for (const k of ['series', 'templates', 'categories', 'debts', 'notes']) delete value[k]
   const old = await seal(session, value)
   await p.goto('/')
-  await expect(button(p, 'Create vault')).toBeVisible()
+  await expect(button(p, '1')).toBeVisible()
   await stored(p, old)
   await p.reload()
   await expect(button(p, 'Export encrypted vault')).toBeVisible()
@@ -80,6 +78,7 @@ test('migrate in place, fail atomically on storage error and reject tampered res
   expect(JSON.stringify(migrated)).not.toContain('synthetic only')
   await press(p, 'Settings')
   await press(p, 'Lock now')
+  await press(p, 'Forgot PIN?')
   await press(p, 'Restore backup')
   await p.locator('input[type=file]').setInputFiles({
     name: 'invalid.json',
@@ -93,8 +92,7 @@ test('migrate in place, fail atomically on storage error and reject tampered res
   await expect(p.getByRole('alert')).toContainText('Nothing changed')
   expect(await stored(p)).toEqual(migrated)
   await press(p, 'Back')
-  await p.getByLabel('4-digit PIN', { exact: true }).fill('0381')
-  await press(p, 'Unlock')
+  for (const key of '0381') await press(p, key)
   await expect(p.locator('.hero')).toBeVisible()
   expect(await stored(p)).toEqual(migrated)
 })
@@ -148,8 +146,7 @@ test('long press wallet, keyboard reorder, persistent list and label', async ({ 
   await press(p, 'List view')
   await expect(p.locator('.accounts.list')).toBeVisible()
   await p.reload()
-  await p.getByLabel('4-digit PIN', { exact: true }).fill('0381')
-  await press(p, 'Unlock')
+  for (const key of '0381') await press(p, key)
   await press(p, 'Wallet')
   await expect(p.locator('.accounts.list .face').nth(1)).toContainText('Long fictional savings account')
   await expect(first).toContainText('GCash')

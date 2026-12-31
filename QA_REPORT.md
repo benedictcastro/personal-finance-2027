@@ -1,3 +1,9 @@
+# Personal Finance 2027 v2.3 verification
+
+[Unlock screen](evidence/v2.3/unlock.png) · [Partial entry](evidence/v2.3/entry.png)
+
+The keypad tests cover touch entry, deletion, keyboard input, automatic submission, mismatched PINs, the help dialog, encrypted export and recovery. Layout checks cover 320 × 568 through 430 × 932 phones and a tablet viewport. The upgrade test accepts both old passphrase builds and v2.2 PIN builds. Automated browser checks use simulated devices and fictional records.
+
 # Personal Finance 2027 v2.2 verification
 
 The PIN tests cover numeric format, leading zeros, confirmation, stale and incorrect PINs, rotation, offline unlock, retry delays across reloads and separation of local keys from portable exports. Browser workflows exercise passphrase conversion, interrupted storage writes, tampered backup rejection and restoration with a new PIN. The upgrade harness accepts a previous build directory via `node tests/update.mjs path/to/previous/dist`.

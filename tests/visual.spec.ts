@@ -11,7 +11,7 @@ test('fictional screen gallery, privacy, targets and safe areas', async ({ page:
   })
   const check = async (name: string) => {
     const issues = await p.evaluate(() => {
-      const modal = document.querySelector('dialog')
+      const modal = document.querySelector('dialog[open]')
       const root = modal || document.documentElement
       const out: string[] = []
       if (!modal && document.querySelector('nav')) {
@@ -32,7 +32,7 @@ test('fictional screen gallery, privacy, targets and safe areas', async ({ page:
   }
   const open = async () => {
     await p.goto('/')
-    await p.locator('.art').evaluate((el: HTMLImageElement) => el.decode())
+    await p.locator('.pinBrand .art').evaluate((el: HTMLImageElement) => el.decode())
   }
   for (const scheme of ['light', 'dark'] as const) {
     await p.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })

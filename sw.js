@@ -1,4 +1,4 @@
-const version="71bdac08e2d8beb197ba08edeedca3903c718732bb00bda2565b428b12b14692", paths=["./assets/files.worker-sFoaood1.js","./assets/index-CwDnBqqJ.css","./assets/index-DX6tWhXN.js","./assets/pdf-CZ00bket.js","./assets/pdf.worker.min-CIqJB0yW.mjs","./assets/records.worker-Cui6AZFT.js","./icon-180.png","./icon-192.png","./icon-512.png","./icon.svg","./index.html","./logos/cash.svg","./logos/gcash.png","./logos/gotyme.png","./logos/maribank.png","./logos/metrobank.png","./manifest.webmanifest"];
+const version="c0a9644f997d5d9ee26965944831b7f896d1f949286237c5f36c40f412e299ac", paths=["./assets/files.worker-sFoaood1.js","./assets/index-BKKSZUd4.js","./assets/index-B_EOKTkr.css","./assets/pdf-CZ00bket.js","./assets/pdf.worker.min-CIqJB0yW.mjs","./assets/records.worker-Cui6AZFT.js","./icon-180.png","./icon-192.png","./icon-512.png","./icon.svg","./index.html","./logos/cash.svg","./logos/gcash.png","./logos/gotyme.png","./logos/maribank.png","./logos/metrobank.png","./manifest.webmanifest"];
 const prefix = 'finance:' + self.registration.scope
 const bucket = prefix + version
 const files = paths.map((p) => new URL(p, self.registration.scope).href)
